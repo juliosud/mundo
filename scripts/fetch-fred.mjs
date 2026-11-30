@@ -90,7 +90,12 @@ const TESOURO_CSV = 'https://www.tesourotransparente.gov.br/ckan/dataset/df56aa4
 let tesouroRows = null;
 async function tesouroTable() {
   if (!tesouroRows) tesouroRows = (async () => {
-    const res = await fetch(TESOURO_CSV);
+    let res, lastErr;
+    for (let attempt = 1; attempt <= 3 && !res; attempt++) {   // retry network errors (large file, remote server)
+      try { res = await fetch(TESOURO_CSV, { headers: { 'User-Agent': 'MUNDO data refresh (open-data client)' } }); }
+      catch (e) { lastErr = e; await sleep(3000 * attempt); }
+    }
+    if (!res) throw lastErr;
     if (!res.ok) throw new Error(`Tesouro HTTP ${res.status}`);
     const text = Buffer.from(await res.arrayBuffer()).toString('latin1');
     const lines = text.split(/\r?\n/).filter(Boolean);
@@ -174,6 +179,27 @@ function jobsFor(sec, out) {
   return jobs;
 }
 
+/* ---------- Previously published data (fallback when a source fails) ---------- */
+// PREVIOUS_DATA_URL = the live site (set in GitHub Actions). Locally, the existing data files are used.
+async function previousData(secId) {
+  try {
+    let code;
+    if (process.env.PREVIOUS_DATA_URL) {
+      const res = await fetch(`${process.env.PREVIOUS_DATA_URL.replace(/\/$/, '')}/data/${secId}.js`);
+      if (!res.ok) return null;
+      code = await res.text();
+    } else {
+      const f = path.join(root, `data/${secId}.js`);
+      if (!fs.existsSync(f)) return null;
+      code = fs.readFileSync(f, 'utf8');
+    }
+    const c = {}; c.window = c; vm.createContext(c); vm.runInContext(code, c);
+    return (c.MUNDO_DATA && c.MUNDO_DATA[secId]) || null;
+  } catch { return null; }
+}
+// Readable network error: Node's fetch hides the real reason in e.cause
+const why = (e) => `${e.message || e}${e.cause ? ` (${e.cause.code || e.cause.message || e.cause})` : ''}`;
+
 /* ---------- Run ---------- */
 let anyFailed = false;
 for (const sec of sections) {
@@ -184,10 +210,22 @@ for (const sec of sections) {
   async function worker() {
     while (jobs.length) {
       const [name, job] = jobs.shift();
-      try { await job(); ok++; } catch (e) { out.errors.push(`${name}: ${e.message || e}`); }
+      try { await job(); ok++; } catch (e) { out.errors.push(`${name}: ${why(e)}`); }
     }
   }
   await Promise.all([worker(), worker(), worker(), worker()]);
+
+  // A series that failed today keeps its last published data (with its own, older date) and is flagged.
+  const prev = out.errors.length ? await previousData(sec.id) : null;
+  if (prev) {
+    for (const err of out.errors) {
+      const id = err.split(':')[0];
+      if (!out.series[id] && prev.series && prev.series[id]) {
+        out.series[id] = { ...prev.series[id], stale: true };
+        console.log(`  ↺ ${id}: source failed, kept last published data (as of ${prev.series[id].date})`);
+      }
+    }
+  }
 
   const file = `data/${sec.id}.js`;
   // Nothing downloaded (bad key, FRED down): keep the existing file so the site shows the last good data.

@@ -575,6 +575,7 @@ MUNDO.ui = (function () {
       ...(mt.quote ? [['Quotation', esc(mt.quote)]] : []),
       ['Observation period', txt(mt.period)], ['Frequency', txt(mt.freq)], ['Unit', txt(mt.unit)],
       ...(mt.dataType ? [['Data type', esc(mt.dataType)]] : []),
+      ...(mt.stale ? [['Status', '<span class="amber">Source unavailable at the last refresh: showing the last published data</span>']] : []),
       ...(mt.benchmark ? [['Benchmark', txt(mt.benchmark)]] : []),
       ['Source', txt(mt.source)],
       ...(mt.bond ? [['Bond used', esc(mt.bond)]] : []),

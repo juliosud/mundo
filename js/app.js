@@ -29,7 +29,7 @@
       display: d.display || null, prevDisplay: d.prevDisplay || null, lastChange: d.lastChange || null,
       history: d.history ? d.history.map((p) => p[1]) : null,
       historyDates: d.history ? d.history.map((p) => p[0]) : null,
-      origin: d.origin || 'FRED', bond: d.bond || null,
+      origin: d.origin || 'FRED', bond: d.bond || null, stale: !!d.stale,
     });
     if (mt.historyDates) mt.perf = ui.perf(mt);   // 1D / 1W / 1M / YTD / 1Y + unusual-move check
   })));
