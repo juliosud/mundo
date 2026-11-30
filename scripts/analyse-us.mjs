@@ -27,8 +27,8 @@ const MODEL = 'claude-opus-5-5';
 // In GitHub Actions, also emit an annotation so the outcome is visible on the run page
 const note = (level, msg) => {
   (level === 'error' ? console.error : console.log)(msg);
-  if (process.env.GITHUB_ACTIONS) console.log(`::${level === 'error' ? 'warning' : 'notice'} title=AI analysis::${String(msg).replace(/?
-/g, ' ')}`);
+  const kind = level === 'error' ? 'warning' : 'notice';
+  if (process.env.GITHUB_ACTIONS) console.log(`::${kind} title=AI analysis::${String(msg).split(String.fromCharCode(10)).join(' ')}`);
 };
 const OUT = path.join(root, 'data/analysis-us.js');
 
