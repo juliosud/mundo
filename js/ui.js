@@ -26,12 +26,51 @@ MUNDO.ui = (function () {
 
   function change(mt) {
     if (!isNum(mt.value) || !isNum(mt.previous)) return ND;
+    if (mt.kind) return perfCell(chgByKind(mt.kind, mt.value, mt.previous), unitByKind(mt.kind));
     const d = mt.value - mt.previous;
     const p = Math.max(dp(mt), /%|pp/.test(mt.unit || '') ? 2 : dp(mt));
     const r = Number(d.toFixed(p));
     const cls = r > 0 ? 'up' : r < 0 ? 'down' : 'flat';
     return `<span class="${cls}">${r > 0 ? '+' : ''}${fmt(r, p)}</span>`;
   }
+
+  /* ---------- Market performance (Section 04) ---------- */
+  // price → % change · yield → change in bp (value in %) · spread → change in bp (value in bp)
+  const chgByKind = (kind, v, ref) => kind === 'price' ? (v / ref - 1) * 100 : kind === 'yield' ? (v - ref) * 100 : v - ref;
+  const unitByKind = (kind) => (kind === 'price' ? '%' : 'bp');
+  const fmtChg = (x, unit) => isNum(x) ? `${x > 0 ? '+' : ''}${fmt(x, unit === '%' ? 2 : (Math.abs(x) < 10 ? 1 : 0))}${unit === '%' ? '%' : ' bp'}` : '—';
+  const dirCls = (x) => (!isNum(x) ? 'flat' : x > 0 ? 'up' : x < 0 ? 'down' : 'flat');
+  const perfCell = (x, unit) => isNum(x) ? `<span class="${dirCls(x)}">${fmtChg(x, unit)}</span>` : ND;
+  const isMonthly = (mt) => mt.freq === 'Monthly' || mt.freq === 'Quarterly';
+  const minusDays = (iso, days) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - days); return d.toISOString().slice(0, 10); };
+
+  // 1D / 1W / 1M / YTD / 1Y changes from the stored history, plus an unusual-move check:
+  // z = today's change ÷ typical (root-mean-square) daily change over the past year.
+  function perf(mt) {
+    const D = mt.historyDates, V = mt.history, n = V ? V.length : 0;
+    if (n < 2) return null;
+    const lastD = D[n - 1], last = V[n - 1], monthly = isMonthly(mt);
+    const at = (iso) => { for (let k = n - 1; k >= 0; k--) if (D[k] <= iso) return V[k]; return null; };
+    const ch = (ref) => (ref == null ? null : chgByKind(mt.kind, last, ref));
+    const out = {
+      unit: unitByKind(mt.kind),
+      d1: monthly ? null : ch(V[n - 2]),
+      w1: monthly ? null : ch(at(minusDays(lastD, 7))),
+      m1: monthly ? ch(V[n - 2]) : ch(at(minusDays(lastD, 30))),
+      ytd: ch(at(`${Number(lastD.slice(0, 4)) - 1}-12-31`)),
+      y1: ch(at(minusDays(lastD, 365))),
+      z: null,
+    };
+    if (!monthly && n > 60) {
+      const xs = [];
+      for (let k = Math.max(1, n - 253); k < n - 1; k++) xs.push(chgByKind(mt.kind, V[k], V[k - 1]));
+      const rms = Math.sqrt(xs.reduce((a, x) => a + x * x, 0) / xs.length);
+      if (rms > 0 && isNum(out.d1)) out.z = out.d1 / rms;
+    }
+    return out;
+  }
+  // Headline move for cards: 1D for daily data, 1M for monthly data
+  const headline = (mt) => !mt.perf ? null : isMonthly(mt) ? { x: mt.perf.m1, lbl: '1M' } : { x: mt.perf.d1, lbl: '1D' };
 
   /* ---------- Sparkline ---------- */
   function spark(history, w = 84, h = 22) {
@@ -304,8 +343,171 @@ MUNDO.ui = (function () {
     return panel({ id: 'us' }, { id: 'fomc', title: 'Fed Policy Rate' }, body, 'FRED');
   }
 
+  /* ============================================================
+     Section 04 · Markets page
+     ============================================================ */
+  const shortDay = (iso) => { if (!iso) return ''; const [, m, d] = iso.split('-').map(Number); return `${MONTHS[m - 1]} ${d}`; };
+  const mval = (mt) => (mt.value == null ? '—' : fmt(mt.value, dp(mt)) + (mt.kind === 'yield' ? '%' : ''));
+  const asOfLabel = (mt) => (mt.value == null ? 'Not on FRED' : isMonthly(mt) ? `${mt.period} avg` : shortDay(mt.asOf));
+
+  // Card sparkline: ~1 month of daily data (or 12 monthly points), dashed line at the starting value
+  function cardSpark(mt, w = 120, h = 34) {
+    if (!mt.history || mt.history.length < 2) return `<svg class="mc-spark" viewBox="0 0 ${w} ${h}"><line class="base" x1="0" x2="${w}" y1="${h / 2}" y2="${h / 2}"/></svg>`;
+    const ys = mt.history.slice(isMonthly(mt) ? -13 : -23);
+    const min = Math.min(...ys), max = Math.max(...ys), r = max - min || 1;
+    const Y = (v) => (h - 3 - ((v - min) / r) * (h - 6)).toFixed(1);
+    const pts = ys.map((v, k) => `${((k / (ys.length - 1)) * w).toFixed(1)},${Y(v)}`).join(' ');
+    const up = ys[ys.length - 1] >= ys[0];
+    return `<svg class="mc-spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><line class="base" x1="0" x2="${w}" y1="${Y(ys[0])}" y2="${Y(ys[0])}"/><polyline class="${up ? 'line-up' : 'line-down'}" points="${pts}"/></svg>`;
+  }
+
+  function chgPill(mt) {
+    const h = headline(mt);
+    if (!h || !isNum(h.x)) return `<span class="chg-pill na">—</span>`;
+    const c = dirCls(h.x), arrow = c === 'up' ? '▲' : c === 'down' ? '▼' : '■';
+    return `<span class="tri ${c}">${arrow}</span><span class="chg-pill ${c}">${fmtChg(h.x, unitByKind(mt.kind))}</span>${h.lbl !== '1D' ? `<span class="chg-lbl">${h.lbl}</span>` : ''}`;
+  }
+
+  function marketCard(mt) {
+    const na = mt.value == null;
+    return `
+      <button class="mcard${na ? ' na' : ''}" data-metric="${esc(mt.id)}">
+        <div class="mc-name">${esc(mt.short || mt.name)}</div>
+        <div class="mc-val">${na ? '—' : mval(mt)}</div>
+        <div class="mc-chg">${na ? '<span class="mc-na">Not on FRED yet</span>' : chgPill(mt)}</div>
+        ${cardSpark(mt)}
+        <div class="mc-foot"><span>${esc(mt.country || mt.quote || '')}</span><span>${na ? '' : `${isMonthly(mt) ? '12M' : '1M'} chart · ${esc(asOfLabel(mt))}`}</span></div>
+      </button>`;
+  }
+
+  // Compact row: name · value · move · as-of
+  function quoteRow(mt) {
+    const na = mt.value == null, h = headline(mt);
+    return `
+      <div class="qrow${na ? ' na' : ''}" data-metric="${esc(mt.id)}">
+        <div class="q-name"><b>${esc(mt.short || mt.name)}</b><span>${esc(mt.quote || mt.unit || '')}</span></div>
+        <div class="q-val">${na ? '—' : mval(mt)}</div>
+        <div class="q-chg">${na ? '' : h && isNum(h.x) ? perfCell(h.x, unitByKind(mt.kind)) + (h.lbl !== '1D' ? `<i>${h.lbl}</i>` : '') : ND}</div>
+        <div class="q-asof">${esc(asOfLabel(mt))}</div>
+      </div>`;
+  }
+
+  // Heat-shaded performance cell
+  const HEAT = { '%': { d1: 2, w1: 4, m1: 8, ytd: 20, y1: 30 }, bp: { d1: 10, w1: 25, m1: 50, ytd: 100, y1: 150 } };
+  function heatCell(x, unit, col) {
+    if (!isNum(x)) return `<td class="c-num heat">${ND}</td>`;
+    const a = (0.1 + Math.min(1, Math.abs(x) / HEAT[unit][col]) * 0.5).toFixed(2);
+    const bg = x > 0 ? `rgba(46,160,67,${a})` : x < 0 ? `rgba(218,54,51,${a})` : 'transparent';
+    return `<td class="c-num heat" style="background:${bg}">${fmtChg(x, unit)}</td>`;
+  }
+
+  function perfTable(sec, view) {
+    const g = sec.groups.find((x) => x.id === view.ptab) || sec.groups[0];
+    const tabs = sec.groups.map((x) => `<button class="seg-btn${x === g ? ' on' : ''}" data-ptab="${x.id}">${esc(x.short || x.title)}</button>`).join('');
+    const note = g.id === 'rates' ? '<p class="mk-note">Yields in %, changes in basis points (1 bp = 0.01%). Yields and bond prices move in opposite directions: yield ↑ = price ↓. Spreads in bp.</p>'
+      : g.id === 'fx' ? '<p class="mk-note">Each pair shows its quotation convention. For USD/xxx pairs, up = US dollar stronger. For EUR/USD and GBP/USD, up = euro / pound stronger.</p>' : '';
+    const rows = g.metrics.map((mt) => {
+      const p = mt.perf || {}, u = unitByKind(mt.kind), na = mt.value == null;
+      return `
+        <tr data-metric="${esc(mt.id)}" class="${na ? 'na' : ''}">
+          <td class="c-name sticky"><div class="m-name">${esc(mt.name)}</div><div class="m-sub">${esc(mt.quote || [mt.country, mt.unit].filter(Boolean).join(' · '))}</div></td>
+          <td class="c-num c-val">${na ? ND : mval(mt)}</td>
+          ${na ? `<td colspan="5" class="c-na">Not on FRED yet: needs a market-data provider</td>` : ['d1', 'w1', 'm1', 'ytd', 'y1'].map((k) => heatCell(p[k], u, k)).join('')}
+          <td class="c-trend">${na ? '' : spark(sliceDays(mt, 365).vals)}</td>
+          <td class="c-asof">${na ? '' : `${esc(asOfLabel(mt))}<span>${esc(mt.dataType)}</span>`}</td>
+        </tr>`;
+    }).join('');
+    return `
+      <section class="mk-block" id="perf">
+        <div class="mk-head"><h2>Performance</h2><div class="seg seg-sm">${tabs}</div></div>
+        ${note}
+        <div class="hscroll"><table class="mt perf">
+          <thead><tr><th class="c-name sticky">Instrument</th><th class="c-num">Last</th><th class="c-num">1D</th><th class="c-num">1W</th><th class="c-num">1M</th><th class="c-num">YTD</th><th class="c-num">1Y</th><th class="c-trend">1Y chart</th><th class="c-asof">As of</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>
+      </section>`;
+  }
+
+  function marketsPage(sec, lookup, view) {
+    const all = sec.groups.flatMap((g) => g.metrics.map((mt) => Object.assign(mt, { _cls: g.id })));
+    const live = all.filter((mt) => mt.value != null);
+    const eq = sec.groups.find((g) => g.id === 'equity').metrics;
+    const region = view.region;
+
+    // Header
+    let html = `
+      <div class="sec-head mk-top">
+        <div class="sec-title">
+          <span class="sec-num">${sec.num}</span><h1>${esc(sec.title)}</h1>
+          <span class="badge badge-amber">END OF DAY</span>
+        </div>
+        <p class="mk-sub">Latest closes published by FRED: no real-time or delayed quotes. US data lags 1–2 days, FX is released weekly, and Bund, JGB, copper and iron ore are monthly averages. ${live.length} of ${all.length} instruments connected.</p>
+      </div>`;
+
+    // At a glance: region selector + index cards + regional context
+    const seg = sec.regions.map((r) => `<button class="seg-btn${r.id === region ? ' on' : ''}" data-region="${r.id}">${r.label}</button>`).join('');
+    const cards = eq.filter((mt) => mt.region === region).map(marketCard).join('');
+    const ctx = all.filter((mt) => mt._cls !== 'equity' && (mt.rel || []).includes(region));
+    html += `
+      <section class="mk-block">
+        <div class="mk-head"><h2>At a Glance</h2></div>
+        <div class="seg seg-lg">${seg}</div>
+        <div class="mcards">${cards}</div>
+        ${ctx.length ? `<div class="mk-sub2">Regional context</div><div class="qlist qlist-grid">${ctx.map(quoteRow).join('')}</div>` : ''}
+      </section>`;
+
+    // Global snapshot
+    const snap = ['rates', 'fx', 'commodity', 'vol'].map((id) => {
+      const g = sec.groups.find((x) => x.id === id);
+      return `<div class="snap"><div class="snap-h">${esc(g.title)}</div><div class="qlist">${g.metrics.map(quoteRow).join('')}</div></div>`;
+    }).join('');
+    html += `<section class="mk-block"><div class="mk-head"><h2>Global Snapshot</h2></div><div class="snaps">${snap}</div></section>`;
+
+    // Movers: leaders / laggards (equities + commodities, latest daily move in %)
+    const movers = live.filter((mt) => (mt._cls === 'equity' || mt._cls === 'commodity') && !isMonthly(mt) && mt.perf && isNum(mt.perf.d1))
+      .sort((a, b) => b.perf.d1 - a.perf.d1);
+    const mrow = (mt) => `<div class="mv" data-metric="${esc(mt.id)}"><span>${esc(mt.short || mt.name)} <i>${shortDay(mt.asOf)}</i></span>${perfCell(mt.perf.d1, '%')}</div>`;
+    const lead = movers.slice(0, 3), lag = movers.slice(-3).reverse().filter((mt) => !lead.includes(mt));
+
+    // Regional equity scoreboard (average 1D move of the connected indices)
+    const board = sec.regions.map((r) => {
+      const xs = eq.filter((mt) => mt.region === r.id), got = xs.filter((mt) => mt.perf && isNum(mt.perf.d1));
+      const avg = got.length ? got.reduce((a, mt) => a + mt.perf.d1, 0) / got.length : null;
+      return `<div class="mv"><span>${r.label} <i>${got.length}/${xs.length} indices</i></span>${perfCell(avg, '%')}</div>`;
+    }).join('');
+
+    // Breadth: how many connected instruments rose vs fell on their latest daily move
+    const breadth = sec.groups.map((g) => {
+      const xs = g.metrics.filter((mt) => mt.perf && isNum(mt.perf.d1));
+      const up = xs.filter((mt) => mt.perf.d1 > 0).length, dn = xs.filter((mt) => mt.perf.d1 < 0).length;
+      return `<div class="mv"><span>${esc(g.short || g.title)}</span><span class="br"><b class="up">▲ ${up}</b> <b class="down">▼ ${dn}</b></span></div>`;
+    }).join('');
+
+    // Unusual moves: latest daily change ≥ 2× the typical daily change over the past year
+    const odd = live.filter((mt) => mt.perf && isNum(mt.perf.z) && Math.abs(mt.perf.z) >= 2).sort((a, b) => Math.abs(b.perf.z) - Math.abs(a.perf.z));
+    const oddHtml = odd.length
+      ? odd.map((mt) => `<div class="mv" data-metric="${esc(mt.id)}"><span>${esc(mt.short || mt.name)} <i>${shortDay(mt.asOf)}</i></span><span>${perfCell(mt.perf.d1, unitByKind(mt.kind))} <b class="z">${fmt(Math.abs(mt.perf.z), 1)}×</b></span></div>`).join('')
+      : '<div class="mv muted">No daily move beyond 2× its typical size.</div>';
+
+    html += `
+      <section class="mk-block">
+        <div class="mk-head"><h2>Movers &amp; Signals</h2><span class="mk-meta">latest daily move</span></div>
+        <div class="movers">
+          <div class="mv-box"><div class="snap-h">Leaders</div>${lead.map(mrow).join('') || '<div class="mv muted">—</div>'}</div>
+          <div class="mv-box"><div class="snap-h">Laggards</div>${lag.map(mrow).join('') || '<div class="mv muted">—</div>'}</div>
+          <div class="mv-box"><div class="snap-h">Regions · avg equity move</div>${board}</div>
+          <div class="mv-box"><div class="snap-h">Breadth · up vs down</div>${breadth}</div>
+          <div class="mv-box mv-wide"><div class="snap-h">Unusual moves <i>(≥ 2× typical daily move, past year)</i></div>${oddHtml}</div>
+        </div>
+      </section>`;
+
+    html += perfTable(sec, view);
+    return html;
+  }
+
   /* ---------- Section page ---------- */
-  function sectionPage(sec, lookup) {
+  function sectionPage(sec, lookup, view) {
+    if (sec.layout === 'markets') return marketsPage(sec, lookup, view);
     let html = sectionHeader(sec);
     if (sec.status !== 'active') {
       html += `<div class="notice">Structure only. Metric definitions (source, series, frequency, benchmark) will be added when this section is built out. See README roadmap.</div>`;
@@ -337,15 +539,24 @@ MUNDO.ui = (function () {
 
   // Returns { html, geom }. geom drives the hover readout (see app.js).
   function drawer(mt, sec, g, rangeKey = DEFAULT_RANGE) {
-    const chart = drawerChart(mt, rangeKey);
+    const chart = (mt.value == null && mt.kind)
+      ? { html: `<div class="chart-frame tall"><div class="chart-empty">Not on FRED. This instrument will be connected with a market-data provider (next phase).</div></div>`, geom: null }
+      : drawerChart(mt, rangeKey);
     const rows = [
-      ['Latest', `${val(mt)} ${mt.asOf ? `<span class="muted">${shortDate(mt.asOf)}</span>` : ''}`],
+      ['Latest', `${val(mt)}${mt.kind === 'yield' && mt.value != null ? '%' : ''} ${mt.asOf ? `<span class="muted">${shortDate(mt.asOf)}</span>` : ''}`],
       ['Previous', `${prevVal(mt)} ${mt.prevDate ? `<span class="muted">${shortDate(mt.prevDate)}</span>` : ''}`],
       ['Change', change(mt)],
+      ...(mt.quote ? [['Quotation', esc(mt.quote)]] : []),
       ['Observation period', txt(mt.period)], ['Frequency', txt(mt.freq)], ['Unit', txt(mt.unit)],
-      ['Benchmark', txt(mt.benchmark)], ['Source', txt(mt.source)], ['Series', fredLinks(mt.series)],
+      ...(mt.dataType ? [['Data type', esc(mt.dataType)]] : []),
+      ...(mt.benchmark ? [['Benchmark', txt(mt.benchmark)]] : []),
+      ['Source', txt(mt.source)], ['Series', fredLinks(mt.series)],
       ['Data from', mt.origin ? esc(mt.origin) : ND],
     ];
+    const p = mt.perf;
+    const perfStrip = p ? `
+        <div class="perf-strip">${[['1D', 'd1'], ['1W', 'w1'], ['1M', 'm1'], ['YTD', 'ytd'], ['1Y', 'y1']].map(([l, k]) =>
+          `<div><span>${l}</span>${perfCell(p[k], p.unit)}</div>`).join('')}</div>` : '';
     const html = `
       <header class="drawer-head">
         <div>
@@ -356,6 +567,7 @@ MUNDO.ui = (function () {
       </header>
       <div class="drawer-body">
         <div class="drawer-hero"><span class="kpi-value lg">${val(mt)}</span> <span class="muted">${esc(mt.unit || '')}</span> ${mt.value == null ? noData : change(mt)}</div>
+        ${perfStrip}
         ${mt.explain ? `
         <div class="explain">
           <div class="ex-block"><div class="ex-label">What it is</div><p>${esc(mt.explain.what)}</p></div>
@@ -371,5 +583,5 @@ MUNDO.ui = (function () {
   // Hover readout text for point i of a chart
   const hoverText = (geom, i) => `<b>${fmt(geom.vals[i], geom.d)}</b> <span>${shortDate(geom.dates[i])}</span>`;
 
-  return { sectionPage, drawer, drawerChart, hoverText, esc, statusBadge, DEFAULT_RANGE };
+  return { sectionPage, drawer, drawerChart, hoverText, perf, esc, statusBadge, DEFAULT_RANGE };
 })();

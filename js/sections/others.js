@@ -43,17 +43,7 @@ MUNDO.sections = MUNDO.sections || [];
         g('fi', 'Fixed Income Flows', ['Government Bonds', 'Investment Grade', 'High Yield', 'Emerging Market Debt', 'Short Duration', 'Long Duration']),
       ],
     },
-    {
-      id: 'assets', num: '04', title: 'Asset Performance', short: 'Asset Performance', status: 'planned',
-      question: 'Which assets are performing well or poorly?',
-      groups: [
-        g('eq', 'Equities', ['S&P 500', 'Nasdaq', 'Nasdaq 100', 'Dow Jones', 'Russell 2000', 'STOXX 600', 'DAX', 'FTSE 100', 'Nikkei 225', 'Hang Seng', 'CSI 300', 'Ibovespa']),
-        g('fi', 'Fixed Income', ['US Treasury 2Y', 'US Treasury 5Y', 'US Treasury 10Y', 'US Treasury 30Y', 'German Bund', 'Japanese Government Bonds', 'Brazilian Government Bonds', 'Investment Grade Spreads', 'High Yield Spreads']),
-        g('fx', 'Foreign Exchange', ['DXY', 'EUR/USD', 'USD/JPY', 'GBP/USD', 'USD/BRL', 'USD/CNH']),
-        g('cmd', 'Commodities', ['Gold', 'Silver', 'WTI', 'Brent', 'Natural Gas', 'Copper', 'Iron Ore']),
-        g('vol', 'Volatility', ['VIX', 'MOVE']),
-      ],
-    },
+    // 04 · Asset Performance lives in its own file: js/sections/assets.js
     {
       id: 'sentiment', num: '05', title: 'Investor Sentiment & Risk', short: 'Sentiment & Risk', status: 'planned',
       question: 'What are investors concerned about?',

@@ -3,7 +3,8 @@
    Routes: #/<sectionId>[/<groupId>]
    ============================================================ */
 (function () {
-  const { sections, ui } = MUNDO;
+  const { ui } = MUNDO;
+  const sections = MUNDO.sections.slice().sort((a, b) => a.num.localeCompare(b.num));
   const $ = (s) => document.querySelector(s);
   const el = {
     sidebar: $('#sidebar'), tabbar: $('#tabbar'), main: $('#main'), status: $('#statusbar'),
@@ -11,11 +12,17 @@
   };
 
   /* ---------- Merge data into the registry ---------- */
-  // Only source of values: data/us.js, generated from FRED by `npm run fetch`.
-  const DATA = window.MUNDO_DATA || null;
-  MUNDO.data = { extra: (DATA && DATA.extra) || {} };
+  // Only source of values: data/<sectionId>.js, generated from FRED by `npm run fetch`.
+  const ALL = window.MUNDO_DATA || {};
+  const files = Object.values(ALL);
+  const DATA = files.length ? {
+    generatedAt: files.map((f) => f.generatedAt).sort().pop(),
+    source: files[0].source,
+    errors: files.flatMap((f) => f.errors || []),
+  } : null;
+  MUNDO.data = { extra: (ALL.us && ALL.us.extra) || {} };
   sections.forEach((s) => s.groups.forEach((g) => g.metrics.forEach((mt) => {
-    const d = DATA && DATA.series[mt.id];
+    const d = ALL[s.id] && ALL[s.id].series[mt.id];
     if (!d) return;
     Object.assign(mt, {
       value: d.value, previous: d.previous, period: d.period, asOf: d.date, prevDate: d.prevDate,
@@ -24,6 +31,7 @@
       historyDates: d.history ? d.history.map((p) => p[0]) : null,
       origin: 'FRED',
     });
+    if (mt.historyDates) mt.perf = ui.perf(mt);   // 1D / 1W / 1M / YTD / 1Y + unusual-move check
   })));
 
   const pill = document.getElementById('dataPill');
@@ -44,6 +52,9 @@
   const lookupFor = (s) => Object.fromEntries(Object.entries(index[s.id]).map(([k, v]) => [k, v.mt]));
 
   let current = sections[0];
+  // Section 04 view state: selected region and performance tab
+  const view = { region: 'americas', ptab: 'equity' };
+  const render = (sec) => ui.sectionPage(sec, lookupFor(sec), view);
 
   /* ---------- Navigation ---------- */
   function renderNav() {
@@ -58,7 +69,7 @@
         ${s === current ? `<div class="nav-sub">${s.groups.map((g) =>
           `<a href="#/${s.id}/${g.id}">${ui.esc(g.title)}</a>`).join('')}</div>` : ''}
       `).join('')}
-      <div class="nav-foot">${DATA ? 'Phase 2 · Live US data<br><span class="muted">01 from FRED · 02–07 placeholders</span>' : 'Phase 1 · Structure<br><span class="muted">Values are placeholders</span>'}</div>`;
+      <div class="nav-foot">${DATA ? 'Live: 01 US Economy · 04 Assets<br><span class="muted">FRED · end-of-day data</span>' : 'No data loaded<br><span class="muted">Run npm run fetch</span>'}</div>`;
 
     el.tabbar.innerHTML = sections.map((s) => `
       <a class="tab ${s === current ? 'active' : ''}" href="#/${s.id}">
@@ -75,7 +86,7 @@
       <span>MUNDO v0.1</span>
       <span>${sections.length} sections · ${total} metrics tracked</span>
       <span class="${live ? '' : 'amber'}">${live} / ${total} connected</span>
-      <span class="sb-right muted">${DATA ? `Source: ${ui.esc(DATA.source)} · — = not connected yet` : 'Placeholders shown as — · No values are real data'}</span>`;
+      <span class="sb-right muted">${DATA ? `Source: ${ui.esc(DATA.source)} · end-of-day · — = not connected yet` : 'No data loaded'}</span>`;
   }
 
   /* ---------- Routing ---------- */
@@ -84,13 +95,18 @@
     const sec = sections.find((s) => s.id === sid) || sections[0];
     const changed = sec !== current || !el.main.innerHTML;
     current = sec;
+    // Section 04: sidebar links pick the performance tab
+    if (sec.layout === 'markets' && gid && sec.groups.some((g) => g.id === gid) && view.ptab !== gid) {
+      view.ptab = gid;
+      if (!changed) el.main.innerHTML = render(sec);
+    }
     if (changed) {
-      el.main.innerHTML = ui.sectionPage(sec, lookupFor(sec));
+      el.main.innerHTML = render(sec);
       renderNav();
       document.title = `MUNDO · ${sec.title}`;
     }
     closeSidebar();
-    const target = gid && document.getElementById(`g-${sec.id}-${gid}`);
+    const target = gid && (document.getElementById(`g-${sec.id}-${gid}`) || (sec.layout === 'markets' && document.getElementById('perf')));
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     else if (changed) el.main.scrollTo(0, 0);
   }
@@ -160,6 +176,16 @@
 
   /* ---------- Events ---------- */
   el.main.addEventListener('click', (e) => {
+    // Section 04 controls: region selector and performance tabs (re-render, keep scroll)
+    const ctl = e.target.closest('[data-region],[data-ptab]');
+    if (ctl) {
+      if (ctl.dataset.region) view.region = ctl.dataset.region;
+      if (ctl.dataset.ptab) view.ptab = ctl.dataset.ptab;
+      const y = el.main.scrollTop;
+      el.main.innerHTML = render(current);
+      el.main.scrollTop = y;
+      return;
+    }
     const t = e.target.closest('[data-metric]');
     if (!t || e.target.closest('a[target="_blank"]')) return;
     e.preventDefault();
