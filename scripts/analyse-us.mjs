@@ -171,7 +171,7 @@ const client = new Anthropic();
 try {
   const response = await client.beta.messages.parse({
     model: MODEL,
-    max_tokens: 32000,
+    max_tokens: 16000,                           // non-streaming limit (larger values require streaming)
     thinking: { type: 'adaptive' },
     output_config: { effort: 'high', format: betaZodOutputFormat(Analysis) },
     betas: ['server-side-fallback-2026-07-01'],
