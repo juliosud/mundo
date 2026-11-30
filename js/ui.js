@@ -531,6 +531,62 @@ MUNDO.ui = (function () {
     return html;
   }
 
+  /* ============================================================
+     AI analysis panel (US page). Text by Claude; values in chips come from the data.
+     ============================================================ */
+  const SIGNAL = { positive: 'up', negative: 'down', mixed: 'amber', neutral: 'flat' };
+  const fmtWhen = (iso) => { const d = new Date(iso); return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+
+  function evChips(ids, lookup) {
+    return (ids || []).map((id) => {
+      const mt = lookup[id];
+      if (!mt) return '';
+      return `<button class="ev" data-metric="${esc(id)}" title="${esc(mt.name)}"><span>${esc(mt.short || mt.name)}</span><b>${val(mt)}</b><i>${esc(mt.period || '')}</i></button>`;
+    }).join('');
+  }
+
+  function aiPanel(lookup) {
+    const A = window.MUNDO_ANALYSIS && window.MUNDO_ANALYSIS.us;
+    if (!A || !A.analysis) {
+      return `<section class="ai ai-empty"><div class="ai-h"><span class="ai-tag">AI ANALYSIS</span><span class="muted">Not generated yet. It appears after the next data refresh once the Claude API key is set up.</span></div></section>`;
+    }
+    const a = A.analysis;
+    const item = (title, body, ev, cls) => `
+      <div class="ai-item">
+        <div class="ai-it">${cls ? `<span class="dot-s ${cls}"></span>` : ''}${esc(title)}</div>
+        ${body}
+        ${ev && ev.length ? `<div class="evs">${evChips(ev, lookup)}</div>` : ''}
+      </div>`;
+    const themes = a.themes.map((t) => item(t.title,
+      `<p><b class="lbl">What</b> ${esc(t.what)}</p><p><b class="lbl">Why</b> ${esc(t.why)}</p>`, t.evidence, SIGNAL[t.signal])).join('');
+    const list = (arr) => arr.map((t) => item(t.title, `<p>${esc(t.explanation)}</p>`, t.evidence)).join('');
+    const watch = a.watch.map((w) => {
+      const mt = lookup[w.metric];
+      return `<li><button class="ev" data-metric="${esc(w.metric)}"><span>${esc(mt ? (mt.short || mt.name) : w.metric)}</span></button> ${esc(w.why)}</li>`;
+    }).join('');
+    return `
+      <section class="ai">
+        <div class="ai-h">
+          <span class="ai-tag">AI ANALYSIS</span>
+          <span class="ai-phase">${esc(a.cycle.phase)} <i>${esc(a.cycle.confidence)} confidence</i></span>
+          <span class="ai-meta">Claude · ${esc(fmtWhen(A.generatedAt))}</span>
+        </div>
+        <h2 class="ai-headline">${esc(a.headline)}</h2>
+        <p class="ai-summary">${esc(a.summary)}</p>
+        <details class="ai-more">
+          <summary>Full analysis: themes, Fed, conflicting signals, risks, Brazil</summary>
+          <div class="ai-cycle"><b class="lbl">Cycle</b> ${esc(a.cycle.explanation)}</div>
+          <div class="ai-sec"><h3>Key themes</h3><div class="ai-grid">${themes}</div></div>
+          <div class="ai-sec"><h3>Federal Reserve &amp; rates</h3>${item('Policy and market pricing', `<p>${esc(a.fed.assessment)}</p>`, a.fed.evidence)}</div>
+          ${a.tensions.length ? `<div class="ai-sec"><h3>Signals that disagree</h3><div class="ai-grid">${list(a.tensions)}</div></div>` : ''}
+          <div class="ai-sec"><h3>Risks</h3><div class="ai-grid">${list(a.risks)}</div></div>
+          <div class="ai-sec ai-br"><h3>What it means for Brazil</h3>${item('Transmission to Brazil', `<p>${esc(a.brazil.explanation)}</p>`, a.brazil.evidence)}</div>
+          <div class="ai-sec"><h3>What to watch next</h3><ul class="ai-watch">${watch}</ul></div>
+        </details>
+        <p class="ai-disclaimer">AI-generated interpretation by Claude (${esc(A.model)}) of the FRED data on this page, downloaded ${esc(fmtWhen(A.dataDownloadedAt))}. The values in the chips come straight from the data. The explanations of <i>why</i> are the model's reasoning, not facts. Check them before using with clients. Not investment advice.</p>
+      </section>`;
+  }
+
   /* ---------- Section page ---------- */
   function sectionPage(sec, lookup, view) {
     if (sec.layout === 'markets') return marketsPage(sec, lookup, view);
@@ -539,6 +595,7 @@ MUNDO.ui = (function () {
       html += `<div class="notice">Structure only. Metric definitions (source, series, frequency, benchmark) will be added when this section is built out. See README roadmap.</div>`;
     }
     if (sec.summary) html += kpiStrip(sec.summary, lookup);
+    if (sec.id === 'us') html += aiPanel(lookup);
 
     const panels = sec.groups.map((g) =>
       g.type === 'topics' ? topicsPanel(sec, g) :
