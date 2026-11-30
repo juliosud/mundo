@@ -376,7 +376,7 @@ MUNDO.ui = (function () {
         <div class="mc-val">${na ? '—' : mval(mt)}</div>
         <div class="mc-chg">${na ? '<span class="mc-na">Not on FRED yet</span>' : chgPill(mt)}</div>
         ${cardSpark(mt)}
-        <div class="mc-foot"><span>${esc(mt.country || mt.quote || '')}</span><span>${na ? '' : `${isMonthly(mt) ? '12M' : '1M'} chart · ${esc(asOfLabel(mt))}`}</span></div>
+        <div class="mc-foot"><span>${esc(mt.country || mt.quote || '')}</span><span>${na ? '' : `<em class="mc-per">${isMonthly(mt) ? '12M' : '1M'} chart · </em>${esc(asOfLabel(mt))}`}</span></div>
       </button>`;
   }
 
@@ -559,6 +559,7 @@ MUNDO.ui = (function () {
           `<div><span>${l}</span>${perfCell(p[k], p.unit)}</div>`).join('')}</div>` : '';
     const html = `
       <header class="drawer-head">
+        <div class="grab" aria-hidden="true"></div>
         <div>
           <div class="crumb">${sec.num} · ${esc(sec.short)} › ${esc(g.title)}</div>
           <h3>${esc(mt.name)}</h3>

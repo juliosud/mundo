@@ -170,6 +170,42 @@
     el.drawer.setAttribute('aria-hidden', 'true');
   }
 
+  /* ---------- Swipe down to close (mobile bottom sheet) ---------- */
+  // Drag starts on the header/handle, or anywhere when the sheet is scrolled to the top
+  // (except on the chart, where dragging moves the hover readout).
+  let drag = null;
+  const isSheet = () => window.matchMedia('(max-width: 760px)').matches && el.drawer.classList.contains('open');
+  el.drawer.addEventListener('touchstart', (e) => {
+    if (!isSheet() || e.touches.length !== 1) return;
+    const onHead = !!e.target.closest('.drawer-head');
+    if (!onHead && (el.drawer.scrollTop > 0 || e.target.closest('svg.chart-hover, .rng'))) return;
+    drag = { y0: e.touches[0].clientY, t0: Date.now(), dy: 0, onHead };
+  }, { passive: true });
+  el.drawer.addEventListener('touchmove', (e) => {
+    if (!drag) return;
+    const dy = e.touches[0].clientY - drag.y0;
+    if (dy <= 0 && !drag.dy) { drag = null; return; }            // swiping up = normal scrolling
+    if (e.cancelable) e.preventDefault();                          // stop the page from scrolling while dragging
+    drag.dy = Math.max(0, dy);
+    el.drawer.style.transition = 'none';
+    el.drawer.style.transform = `translateY(${drag.dy}px)`;
+    el.scrim.style.opacity = String(Math.max(0, 1 - drag.dy / 400));
+  }, { passive: false });
+  el.drawer.addEventListener('touchend', () => {
+    if (!drag) return;
+    const { dy, t0 } = drag; drag = null;
+    const fast = dy / Math.max(1, Date.now() - t0) > 0.6;           // quick flick
+    el.drawer.style.transition = '';
+    el.scrim.style.opacity = '';
+    if (dy > 120 || (fast && dy > 40)) {
+      el.drawer.style.transform = 'translateY(100%)';
+      closeDrawer();
+      setTimeout(() => { el.drawer.style.transform = ''; }, 250);
+    } else {
+      el.drawer.style.transform = '';                             // snap back
+    }
+  });
+
   /* ---------- Mobile sidebar ---------- */
   function closeSidebar() { el.sidebar.classList.remove('open'); if (!el.drawer.classList.contains('open')) el.scrim.classList.remove('on'); }
   el.menu.addEventListener('click', () => { el.sidebar.classList.toggle('open'); el.scrim.classList.toggle('on', el.sidebar.classList.contains('open')); });
