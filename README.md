@@ -20,6 +20,19 @@
 | Phase 5 | Fill in sections 02, 03, 05, 06, 07 | ⏳ |
 | Later | SEP / dot plot, alerts, notes per metric, "what changed today" view | 💡 Ideas |
 
+**Perspective:** built from the US for Brazilian institutional clients, so everything is read through a **US ↔ Brazil** lens.
+
+**Section 04 priority core:** quality over breadth. Connect these before anything else:
+
+| Priority | Instruments | Status |
+|---|---|---|
+| Global rates | UST 2Y, 10Y, 30Y | ✅ |
+| Dollar | DXY (or broad USD), USD/BRL | ✅ broad USD (DXY not connected) · ✅ USD/BRL |
+| Brazil | Ibovespa, DI futures, Brazil 10Y, Brazil CDS | ✅ Brazil 10Y · ❌ Ibovespa, DI futures (LTN proxy shown), CDS |
+| Equities | S&P 500, Nasdaq 100, STOXX 600, Nikkei 225, CSI 300 | ✅ S&P, Nasdaq 100, Nikkei · ❌ STOXX 600, CSI 300 |
+| Commodities | Iron ore, Brent, WTI, copper, gold, soybeans | ✅ Brent, WTI · ✅ iron ore, copper, soy (monthly only) · ❌ gold |
+| Risk | VIX, US HY spreads | ✅ |
+
 **Data rule:** every value comes from an official API or official open-data file. **No hard-coded, hand-entered or scraped data.** A missing value shows as `—` / "Not connected". Sources today: **FRED** (St. Louis Fed), **Banco Central do Brasil SGS** (USD/BRL PTAX, Selic) and **Tesouro Nacional open data** (Tesouro Direto yields: LTN, NTN-F, NTN-B). Sections 02, 03, 05–07 are still placeholders.
 
 ---
