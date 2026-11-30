@@ -36,6 +36,8 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           # if a source fails, keep its last published data instead of blanking it
           PREVIOUS_DATA_URL: https://juliosud.github.io/mundo
+          # Tesouro Nacional blocks GitHub: use the snapshot pushed by the PC refresh (data-src/tesouro.json)
+          TESOURO_FROM_FILE: "1"
 
       - name: Assemble site
         run: |

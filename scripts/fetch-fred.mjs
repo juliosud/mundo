@@ -145,8 +145,15 @@ function jobsFor(sec, out) {
     }
     if (mt.tesouro) {
       jobs.push([mt.id, async () => {
-        const { obs, bond } = await tesouro(mt.tesouro.type, mt.tesouro.years);
-        out.series[mt.id] = { ...pack(obs, mt.freq), bond, origin: 'Tesouro Nacional (Tesouro Direto)' };
+        // The Tesouro site is not reachable from GitHub's servers. There (TESOURO_FROM_FILE=1) the
+        // snapshot committed by the PC refresh is used: data-src/tesouro.json, same official data.
+        if (!process.env.TESOURO_FROM_FILE) {
+          try { out.series[mt.id] = await tesouroSeries(mt); return; }
+          catch (e) { if (!fs.existsSync(TESOURO_SNAPSHOT)) throw e; }
+        }
+        const snap = JSON.parse(fs.readFileSync(TESOURO_SNAPSHOT, 'utf8'));
+        if (!snap.series || !snap.series[mt.id]) throw new Error('Tesouro: site not reachable and no snapshot in data-src/tesouro.json');
+        out.series[mt.id] = snap.series[mt.id];
       }]);
       continue;
     }
@@ -177,6 +184,28 @@ function jobsFor(sec, out) {
     jobs.push([key, async () => { out.extra[key] = pack(await observations(s.id, s.units), s.freq); }]);
   }
   return jobs;
+}
+
+/* ---------- Tesouro snapshot (written on the PC, read by GitHub) ---------- */
+const TESOURO_SNAPSHOT = path.join(root, 'data-src/tesouro.json');
+async function tesouroSeries(mt) {
+  const { obs, bond } = await tesouro(mt.tesouro.type, mt.tesouro.years);
+  return { ...pack(obs, mt.freq), bond, origin: 'Tesouro Nacional (Tesouro Direto)' };
+}
+
+// `node scripts/fetch-fred.mjs --tesouro-only`: refresh data-src/tesouro.json and stop.
+if (process.argv.includes('--tesouro-only')) {
+  const series = {};
+  for (const sec of sections) for (const g of sec.groups) for (const mt of g.metrics) {
+    if (mt.tesouro) series[mt.id] = await tesouroSeries(mt);
+  }
+  const snap = { generatedAt: new Date().toISOString(), source: 'Tesouro Nacional open data (Tesouro Direto rates)', series };
+  fs.mkdirSync(path.dirname(TESOURO_SNAPSHOT), { recursive: true });
+  // one observation per line keeps git history small (only new days change)
+  fs.writeFileSync(TESOURO_SNAPSHOT, JSON.stringify(snap).replace(/\],\[/g, '],\n[') + '\n');
+  for (const [id, s] of Object.entries(series)) console.log(`  ${id.padEnd(10)} ${String(s.value).padStart(8)}   ${s.period}   ${s.bond}`);
+  console.log(`✓ Tesouro snapshot → data-src/tesouro.json`);
+  process.exit(0);
 }
 
 /* ---------- Previously published data (fallback when a source fails) ---------- */
