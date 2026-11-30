@@ -27,13 +27,13 @@
 | Priority | Instruments | Status |
 |---|---|---|
 | Global rates | UST 2Y, 10Y, 30Y | ✅ |
-| Dollar | DXY (or broad USD), USD/BRL | ✅ broad USD (DXY not connected) · ✅ USD/BRL |
+| Dollar | DXY (or broad USD), USD/BRL | ✅ DXY (computed from BCB PTAX, labelled) · ✅ USD/BRL (same-day PTAX after 13:30 Brasília) |
 | Brazil | Ibovespa, DI futures, Brazil 10Y, Brazil CDS | ✅ Brazil 10Y · ❌ Ibovespa, DI futures (LTN proxy shown), CDS |
 | Equities | S&P 500, Nasdaq 100, STOXX 600, Nikkei 225, CSI 300 | ✅ S&P, Nasdaq 100, Nikkei · ❌ STOXX 600, CSI 300 |
 | Commodities | Iron ore, Brent, WTI, copper, gold, soybeans | ✅ Brent, WTI · ✅ iron ore, copper, soy (monthly only) · ❌ gold |
 | Risk | VIX, US HY spreads | ✅ |
 
-**Data rule:** every value comes from an official API or official open-data file. **No hard-coded, hand-entered or scraped data.** A missing value shows as `—` / "Not connected". Sources today: **FRED** (St. Louis Fed), **Banco Central do Brasil SGS** (USD/BRL PTAX, Selic) and **Tesouro Nacional open data** (Tesouro Direto yields: LTN, NTN-F, NTN-B). Sections 02, 03, 05–07 are still placeholders.
+**Data rule:** every value comes from an official API or official open-data file. **No hard-coded, hand-entered or scraped data.** A missing value shows as `—` / "Not connected". Sources today: **FRED** (St. Louis Fed), **Banco Central do Brasil** (SGS: USD/BRL PTAX, Selic · PTAX API: daily EUR, GBP, JPY, CHF, CAD, AUD fixings and a DXY computed with ICE's formula) and **Tesouro Nacional open data** (Tesouro Direto yields: LTN, NTN-F, NTN-B). Sections 02, 03, 05–07 are still placeholders.
 
 ---
 
