@@ -1,5 +1,6 @@
 /* ============================================================
-   fetch-fred.mjs: downloads every FRED-backed section.
+   fetch-fred.mjs: downloads every data-backed section
+   (FRED, Banco Central do Brasil SGS, Tesouro Nacional open data).
    ------------------------------------------------------------
    Reads the section registries (js/sections/*.js), pulls each
    FRED series with the requested conversion, and writes one file
@@ -23,7 +24,7 @@ if (!KEY) { console.error('✗ Missing FRED_API_KEY. Put it in .env or set the e
 const REGISTRIES = ['js/sections/us.js', 'js/sections/assets.js'];
 const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
 for (const f of REGISTRIES) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx);
-const sections = ctx.MUNDO.sections.filter((s) => s.groups.some((g) => g.metrics.some((m) => m.fred)));
+const sections = ctx.MUNDO.sections.filter((s) => s.groups.some((g) => g.metrics.some((m) => m.fred || m.bcb || m.tesouro)));
 
 /* ---------- History settings ---------- */
 // Keep 10 years for every series (the longest chart range in the app).
@@ -66,6 +67,58 @@ async function request(id, units) {
   throw new Error('FRED kept refusing (rate limit or server error)');
 }
 
+/* ---------- Banco Central do Brasil: SGS open-data API (no key) ---------- */
+const ddmmyyyy = (iso) => iso.split('-').reverse().join('/');
+const toIso = (br) => br.split('/').reverse().join('-');
+async function bcb(code) {
+  const today = new Date().toISOString().slice(0, 10);
+  const from = yearsAgo(HISTORY_YEARS);       // SGS allows at most 10 years per request for daily series
+  const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados?formato=json&dataInicial=${ddmmyyyy(from)}&dataFinal=${ddmmyyyy(today)}`;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (res.status === 429 || res.status >= 500) { await sleep(2000 * attempt); continue; }
+    if (!res.ok) throw new Error(`BCB HTTP ${res.status}`);
+    const rows = await res.json();
+    return rows.map((r) => [toIso(r.data), Number(r.valor)])
+      .filter(([d, v]) => d <= today && Number.isFinite(v));   // Selic target lists future days; keep up to today
+  }
+  throw new Error('BCB kept refusing (rate limit or server error)');
+}
+
+/* ---------- Tesouro Nacional: Tesouro Direto rates (open data, CSV) ---------- */
+const TESOURO_CSV = 'https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/resource/796d2059-14e9-44e3-80c9-2d9e30b405c1/download/precotaxatesourodireto.csv';
+let tesouroRows = null;
+async function tesouroTable() {
+  if (!tesouroRows) tesouroRows = (async () => {
+    const res = await fetch(TESOURO_CSV);
+    if (!res.ok) throw new Error(`Tesouro HTTP ${res.status}`);
+    const text = Buffer.from(await res.arrayBuffer()).toString('latin1');
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    const head = lines[0].split(';');
+    const col = (name) => { const k = head.indexOf(name); if (k < 0) throw new Error(`Tesouro CSV: column "${name}" missing`); return k; };
+    const iT = col('Tipo Titulo'), iM = col('Data Vencimento'), iD = col('Data Base'), iR = col('Taxa Compra Manha');
+    return lines.slice(1).map((l) => l.split(';')).map((c) => ({
+      type: c[iT], maturity: toIso(c[iM]), date: toIso(c[iD]), rate: Number(String(c[iR]).replace(',', '.')),
+    })).filter((r) => Number.isFinite(r.rate) && r.rate > 0);
+  })();
+  return tesouroRows;
+}
+// For each day, the bond of `type` whose maturity is nearest to `years` from that day.
+async function tesouro(type, years) {
+  const rows = (await tesouroTable()).filter((r) => r.type === type && r.date >= yearsAgo(HISTORY_YEARS));
+  const byDate = new Map();
+  for (const r of rows) {
+    const t = (Date.parse(r.maturity) - Date.parse(r.date)) / (365.25 * 864e5);
+    if (t < 0.25) continue;                                        // skip bonds about to mature
+    const best = byDate.get(r.date);
+    if (!best || Math.abs(t - years) < Math.abs(best.t - years)) byDate.set(r.date, { ...r, t });
+  }
+  const pts = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  if (!pts.length) throw new Error(`Tesouro: no "${type}" rates`);
+  const last = pts[pts.length - 1];
+  return { obs: pts.map((p) => [p.date, p.rate]), bond: `${type}, maturity ${ddmmyyyy(last.maturity)} (${last.t.toFixed(1)}y)` };
+}
+
 const round = (v) => Math.round(v * 10000) / 10000;
 
 function pack(obs, freq, scale = 1) {
@@ -81,6 +134,17 @@ function pack(obs, freq, scale = 1) {
 function jobsFor(sec, out) {
   const jobs = [];
   for (const g of sec.groups) for (const mt of g.metrics) {
+    if (mt.bcb) {
+      jobs.push([mt.id, async () => { out.series[mt.id] = { ...pack(await bcb(mt.bcb.code), mt.freq), origin: 'Banco Central do Brasil (SGS)' }; }]);
+      continue;
+    }
+    if (mt.tesouro) {
+      jobs.push([mt.id, async () => {
+        const { obs, bond } = await tesouro(mt.tesouro.type, mt.tesouro.years);
+        out.series[mt.id] = { ...pack(obs, mt.freq), bond, origin: 'Tesouro Nacional (Tesouro Direto)' };
+      }]);
+      continue;
+    }
     if (!mt.fred) continue;
     if (mt.fred.range) {
       // Fed Funds target range: two series. "Previous" = the range before the last change.
@@ -113,7 +177,7 @@ function jobsFor(sec, out) {
 /* ---------- Run ---------- */
 let anyFailed = false;
 for (const sec of sections) {
-  const out = { generatedAt: new Date().toISOString(), source: 'FRED, Federal Reserve Bank of St. Louis', series: {}, extra: {}, errors: [] };
+  const out = { generatedAt: new Date().toISOString(), source: sec.id === 'assets' ? 'FRED · Banco Central do Brasil · Tesouro Nacional' : 'FRED, Federal Reserve Bank of St. Louis', series: {}, extra: {}, errors: [] };
   const jobs = jobsFor(sec, out);
   let ok = 0;
   // Small concurrency pool: well under FRED's 120 requests/minute

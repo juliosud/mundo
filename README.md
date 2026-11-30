@@ -15,12 +15,12 @@
 | **Phase 2b** | Charts: sparklines, history chart in the detail panel, yield curve (now / 1M / 1Y ago) | ✅ Done |
 | **Phase 2c** | **100% FRED rule**: ISM PMIs (licensed, not on FRED) replaced by regional Fed surveys (Philly Fed, Empire State, Dallas Fed). No hand-entered or scraped data | ✅ Done |
 | **Phase 3** | Online at https://juliosud.github.io/mundo/ · installable on phone · data refresh twice a day on weekdays (GitHub Actions) | ✅ Done |
-| **Phase 4a** | **04 · Asset Performance**: daily global markets monitor (regions, cards, snapshot, movers, unusual moves, 1D–1Y performance). 24 of 44 instruments from FRED (end of day) | ✅ Done |
-| Phase 4b | Market-data provider (official API) for the instruments FRED lacks: Russell 2000, Europe & APAC indices (except Nikkei), TSX, Ibovespa, IPC, gold, silver, DXY, CNH, MOVE, Brazil 10Y. Also daily Bund/JGB | ⏳ Next |
+| **Phase 4a** | **04 · Asset Performance** through a Brazilian client lens: A. Global Pulse · B. Brazil Monitor · C. Global Drivers · D. Commodities · E. Volatility & Credit · Movers · Performance. 49 of 73 instruments live (FRED + Banco Central do Brasil + Tesouro Nacional) | ✅ Done |
+| Phase 4b | Market-data provider (official API) for what is still missing: Ibovespa, Brazil CDS, EWZ, DI futures, Russell 2000, Europe & APAC indices (except Nikkei), TSX, IPC, gold, silver, DXY, CNH, MOVE, EMBI, China & India 10Y. Daily (not monthly) foreign yields and commodities | ⏳ Next |
 | Phase 5 | Fill in sections 02, 03, 05, 06, 07 | ⏳ |
 | Later | SEP / dot plot, alerts, notes per metric, "what changed today" view | 💡 Ideas |
 
-**Data rule:** every value comes from an API (FRED today). **No hard-coded, hand-entered or scraped data.** A missing value shows as `—`. Section 01 is 100% FRED. Sections 02–07 are still placeholders.
+**Data rule:** every value comes from an official API or official open-data file. **No hard-coded, hand-entered or scraped data.** A missing value shows as `—` / "Not connected". Sources today: **FRED** (St. Louis Fed), **Banco Central do Brasil SGS** (USD/BRL PTAX, Selic) and **Tesouro Nacional open data** (Tesouro Direto yields: LTN, NTN-F, NTN-B). Sections 02, 03, 05–07 are still placeholders.
 
 ---
 
@@ -130,7 +130,7 @@ Organised by region and country.
 - **Sector Flows:** the 11 GICS sectors
 - **Fixed Income Flows:** Govt · IG · HY · EM Debt · Short Duration · Long Duration
 
-### 04. ASSET PERFORMANCE ✅ live (FRED, end of day · 24 of 44 instruments)
+### 04. ASSET PERFORMANCE ✅ live, Brazilian client lens (49 of 73 instruments, end of day)
 - **Equities:** S&P 500 · Nasdaq · Nasdaq 100 · Dow · Russell 2000 · STOXX 600 · DAX · FTSE 100 · Nikkei 225 · Hang Seng · CSI 300 · Ibovespa
 - **Fixed Income:** UST 2Y/5Y/10Y/30Y · Bund · JGB · Brazil Govt Bonds · IG Spreads · HY Spreads
 - **FX:** DXY · EUR/USD · USD/JPY · GBP/USD · USD/BRL · USD/CNH

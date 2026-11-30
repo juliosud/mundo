@@ -461,3 +461,52 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .drawer-head { position: sticky; top: 0; z-index: 2; padding-top: 20px; touch-action: none; border-radius: 12px 12px 0 0; }
   .grab { display: block; position: absolute; top: 7px; left: 50%; width: 40px; height: 5px; margin-left: -20px; border-radius: 3px; background: #5a5a5a; }
 }
+
+/* ---------- Section 04 · Brazilian lens blocks ---------- */
+.mk-letter {
+  display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 10px; vertical-align: 3px;
+  font: 700 12px var(--mono); color: var(--bg); background: var(--amber); border-radius: 3px;
+}
+.mc-sub { font: 10.5px var(--mono); color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcards.pulse { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.snaps-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Drivers comparison table */
+.drivers-wrap { border: 1px solid var(--border); background: var(--panel); }
+.drivers { width: 100%; border-collapse: collapse; }
+.drivers thead th { padding: 7px 12px; text-align: left; font: 600 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--border); }
+.drivers td, .drivers th.dv-country { padding: 8px 12px; border-bottom: 1px solid #262626; vertical-align: top; }
+.drivers tr:last-child td, .drivers tr:last-child th { border-bottom: 0; }
+.dv-country { text-align: left; font: 600 13px var(--sans); color: var(--text-hi); white-space: nowrap; width: 140px; }
+.dv { cursor: pointer; min-width: 150px; }
+.dv:hover { background: var(--row-hover); }
+.dv b { display: block; font: 600 12px var(--sans); color: var(--text); }
+.dv-v { display: inline-block; margin-right: 10px; font: 600 13px var(--mono); color: var(--text-hi); }
+.dv-c { font: 12px var(--mono); }
+.dv-c i { margin-left: 6px; font-style: normal; font-size: 10px; color: var(--muted); }
+.dv.na b { color: var(--muted); }
+.dv.na span { display: block; font: 10.5px var(--mono); }
+
+/* "Why it matters for Brazil" */
+.ex-br { background: rgba(0,156,59,.07); border-left: 2px solid #f2c94c; }
+.ex-br .ex-label { color: #f2c94c; }
+
+@media (max-width: 1200px) {
+  .mcards.pulse { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .snaps-3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .mk-letter { width: 20px; height: 20px; font-size: 11px; margin-right: 8px; }
+  .mcards.pulse { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mc-sub { font-size: 9.5px; }
+  /* Drivers: one block per country, three cells side by side */
+  .drivers-wrap { overflow: visible; }
+  .drivers thead { display: none; }
+  .drivers tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom: 1px solid var(--border-2); }
+  .drivers th.dv-country { grid-column: 1 / -1; width: auto; padding: 8px 8px 2px; border: 0; }
+  .drivers td { padding: 4px 8px 8px; border: 0; min-width: 0; }
+  .dv b { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dv-v { display: block; margin: 1px 0; font-size: 12px; }
+  .dv-c { display: block; font-size: 11px; }
+  .dv-c i { display: block; margin: 1px 0 0; }
+}

@@ -17,7 +17,7 @@
   const files = Object.values(ALL);
   const DATA = files.length ? {
     generatedAt: files.map((f) => f.generatedAt).sort().pop(),
-    source: files[0].source,
+    source: 'FRED · Banco Central do Brasil · Tesouro Nacional',
     errors: files.flatMap((f) => f.errors || []),
   } : null;
   MUNDO.data = { extra: (ALL.us && ALL.us.extra) || {} };
@@ -29,7 +29,7 @@
       display: d.display || null, prevDisplay: d.prevDisplay || null, lastChange: d.lastChange || null,
       history: d.history ? d.history.map((p) => p[1]) : null,
       historyDates: d.history ? d.history.map((p) => p[0]) : null,
-      origin: 'FRED',
+      origin: d.origin || 'FRED', bond: d.bond || null,
     });
     if (mt.historyDates) mt.perf = ui.perf(mt);   // 1D / 1W / 1M / YTD / 1Y + unusual-move check
   })));
@@ -38,7 +38,7 @@
   if (DATA) {
     const t = new Date(DATA.generatedAt);
     pill.className = 'pill pill-green';
-    pill.textContent = `● FRED · ${t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
+    pill.textContent = `● DATA · ${t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
     pill.title = `Data downloaded from ${DATA.source} at ${t.toLocaleString()}. Run "npm run fetch" to refresh.`
       + (DATA.errors && DATA.errors.length ? `\nFailed: ${DATA.errors.join('; ')}` : '');
   }
@@ -53,7 +53,7 @@
 
   let current = sections[0];
   // Section 04 view state: selected region and performance tab
-  const view = { region: 'americas', ptab: 'equity' };
+  const view = { region: 'americas', ptab: 'brazil' };
   const render = (sec) => ui.sectionPage(sec, lookupFor(sec), view);
 
   /* ---------- Navigation ---------- */
@@ -69,7 +69,7 @@
         ${s === current ? `<div class="nav-sub">${s.groups.map((g) =>
           `<a href="#/${s.id}/${g.id}">${ui.esc(g.title)}</a>`).join('')}</div>` : ''}
       `).join('')}
-      <div class="nav-foot">${DATA ? 'Live: 01 US Economy · 04 Assets<br><span class="muted">FRED · end-of-day data</span>' : 'No data loaded<br><span class="muted">Run npm run fetch</span>'}</div>`;
+      <div class="nav-foot">${DATA ? 'Live: 01 US Economy · 04 Assets<br><span class="muted">FRED · BCB · Tesouro · end of day</span>' : 'No data loaded<br><span class="muted">Run npm run fetch</span>'}</div>`;
 
     el.tabbar.innerHTML = sections.map((s) => `
       <a class="tab ${s === current ? 'active' : ''}" href="#/${s.id}">
