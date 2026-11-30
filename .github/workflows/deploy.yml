@@ -6,9 +6,10 @@ on:
   push:
     branches: [main]
   schedule:
-    # 13:00 UTC ≈ 8–9am New York (after 8:30 data releases)
-    # 22:00 UTC ≈ 5–6pm New York (after the market close)
-    - cron: '0 13,22 * * 1-5'
+    # 16:30 UTC = 13:30 Brasília / 11:30–12:30 New York: after the day's closing PTAX (~13h Brasília)
+    # 22:00 UTC = 19:00 Brasília / 5–6pm New York: after the US close
+    - cron: '30 16 * * 1-5'
+    - cron: '0 22 * * 1-5'
   workflow_dispatch:
 
 permissions:

@@ -21,6 +21,7 @@ MUNDO.sections = MUNDO.sections || [];
   const EOD_WEEKLY = 'End of day · released weekly';
   const MONTHLY = 'Monthly average';
   const TD = 'Tesouro Direto morning rate · daily';
+  const PTAX = 'BCB PTAX fixing · daily (~13h Brasília)';
   const NA = 'Not connected';
 
   const i = (def) => Object.assign({
@@ -44,7 +45,7 @@ MUNDO.sections = MUNDO.sections || [];
 
     // A. The five things to check first
     pulse: [
-      { id: 'usd_broad', label: 'US Dollar' },
+      { id: 'dxy', label: 'US Dollar', sub: 'DXY (computed)' },
       { id: 'us10y', label: 'UST 10Y' },
       { id: 'spx', label: 'Equities', sub: 'S&P 500 (global proxy)' },
       { id: 'brent', label: 'Commodities', sub: 'Brent' },
@@ -55,7 +56,7 @@ MUNDO.sections = MUNDO.sections || [];
     // C. Global drivers: per region, each country's equity index, 10Y yield and currency
     regions: [
       { id: 'americas', label: 'Americas', countries: [
-        { name: 'United States', eq: 'spx', y10: 'us10y', fx: 'usd_broad' },
+        { name: 'United States', eq: 'spx', y10: 'us10y', fx: 'dxy' },
         { name: 'Canada', eq: 'tsx', y10: 'ca10', fx: 'usdcad' },
         { name: 'Brazil', eq: 'ibov', y10: 'br10', fx: 'usdbrl' },
         { name: 'Mexico', eq: 'ipc', y10: 'mx10', fx: 'usdmxn' },
@@ -198,18 +199,21 @@ MUNDO.sections = MUNDO.sections || [];
       {
         id: 'fx', title: 'Currencies', short: 'FX',
         metrics: [
-          i({ id: 'dxy', name: 'DXY Dollar Index', short: 'DXY', quote: 'USD vs. 6 major currencies (ICE)', source: 'ICE',
-              what: 'The dollar against six major currencies (euro-heavy).', read: 'Up = dollar stronger.' }),
+          i({ id: 'dxy', name: 'Dollar Index (DXY, computed)', short: 'DXY', dxy: true, dp: 2, dataType: PTAX, country: 'United States',
+              quote: 'ICE DXY formula on BCB PTAX rates', source: 'Computed from Banco Central do Brasil PTAX rates',
+              what: 'The US dollar against six major currencies (EUR 57.6%, JPY 13.6%, GBP 11.9%, CAD 9.1%, SEK 4.2%, CHF 3.6%), computed with ICE’s published DXY formula from the BCB’s official daily PTAX rates. Close to, but not identical with, ICE’s official DXY, which uses live market prices.',
+              read: 'Up = dollar stronger. Euro-heavy, so it largely mirrors EUR/USD.',
+              br: 'A rising dollar index usually comes with a weaker real and tighter conditions for Brazilian borrowers in dollars.' }),
           fx({ id: 'usd_broad', name: 'USD Broad Index (Fed)', short: 'USD Broad', dp: 2, quote: 'USD vs. 26 trading partners, Jan 2006 = 100', country: 'United States', series: 'DTWEXBGS', fred: { id: 'DTWEXBGS' },
               what: 'The Fed\'s trade-weighted dollar index against 26 currencies, including the real. Shown here because DXY is not on FRED.', read: 'Up = dollar stronger against the world.',
               br: 'A strong global dollar usually means a weaker real and tighter financial conditions for Brazil.' }),
-          fx({ id: 'eurusd', name: 'EUR/USD', quote: 'USD per 1 EUR', series: 'DEXUSEU', fred: { id: 'DEXUSEU' },
+          fx({ id: 'eurusd', ptax: 'EUR', dataType: PTAX, source: 'Banco Central do Brasil (PTAX)', name: 'EUR/USD', quote: 'USD per 1 EUR', series: 'DEXUSEU', fred: { id: 'DEXUSEU' },
               what: 'How many dollars one euro buys.', read: 'Up = euro stronger / dollar weaker.' }),
-          fx({ id: 'gbpusd', name: 'GBP/USD', quote: 'USD per 1 GBP', series: 'DEXUSUK', fred: { id: 'DEXUSUK' },
+          fx({ id: 'gbpusd', ptax: 'GBP', dataType: PTAX, source: 'Banco Central do Brasil (PTAX)', name: 'GBP/USD', quote: 'USD per 1 GBP', series: 'DEXUSUK', fred: { id: 'DEXUSUK' },
               what: 'How many dollars one pound buys.', read: 'Up = pound stronger.' }),
-          fx({ id: 'usdchf', name: 'USD/CHF', quote: 'CHF per 1 USD', series: 'DEXSZUS', fred: { id: 'DEXSZUS' },
+          fx({ id: 'usdchf', ptax: 'CHF', dataType: PTAX, source: 'Banco Central do Brasil (PTAX)', name: 'USD/CHF', quote: 'CHF per 1 USD', series: 'DEXSZUS', fred: { id: 'DEXSZUS' },
               what: 'How many Swiss francs one dollar buys.', read: 'Up = franc weaker. The franc is a haven: it strengthens in stress.' }),
-          fx({ id: 'usdjpy', name: 'USD/JPY', dp: 2, quote: 'JPY per 1 USD', series: 'DEXJPUS', fred: { id: 'DEXJPUS' },
+          fx({ id: 'usdjpy', ptax: 'JPY', dataType: PTAX, source: 'Banco Central do Brasil (PTAX)', name: 'USD/JPY', dp: 2, quote: 'JPY per 1 USD', series: 'DEXJPUS', fred: { id: 'DEXJPUS' },
               what: 'How many yen one dollar buys.', read: 'Up = yen weaker. Yen funding trades ("carry") can unwind sharply and hit high-yielders like the real.' }),
           fx({ id: 'usdcny', name: 'USD/CNY (onshore)', short: 'USD/CNY', quote: 'CNY per 1 USD (onshore)', series: 'DEXCHUS', fred: { id: 'DEXCHUS' },
               what: 'Onshore yuan, managed by the PBOC. Shown because offshore CNH is not on FRED.', read: 'Up = yuan weaker.',
@@ -220,9 +224,9 @@ MUNDO.sections = MUNDO.sections || [];
               what: 'How many Indian rupees one dollar buys.', read: 'Up = rupee weaker.' }),
           fx({ id: 'usdhkd', name: 'USD/HKD', quote: 'HKD per 1 USD (pegged 7.75–7.85)', series: 'DEXHKUS', fred: { id: 'DEXHKUS' },
               what: 'Hong Kong dollar, pegged to the US dollar in a 7.75–7.85 band.', read: 'Moves within the band. Pressure at the edges signals capital-flow stress.' }),
-          fx({ id: 'audusd', name: 'AUD/USD', quote: 'USD per 1 AUD', series: 'DEXUSAL', fred: { id: 'DEXUSAL' },
+          fx({ id: 'audusd', ptax: 'AUD', dataType: PTAX, source: 'Banco Central do Brasil (PTAX)', name: 'AUD/USD', quote: 'USD per 1 AUD', series: 'DEXUSAL', fred: { id: 'DEXUSAL' },
               what: 'How many dollars one Australian dollar buys.', read: 'Up = Aussie stronger. A commodity currency, often moving with the real.' }),
-          fx({ id: 'usdcad', name: 'USD/CAD', quote: 'CAD per 1 USD', series: 'DEXCAUS', fred: { id: 'DEXCAUS' },
+          fx({ id: 'usdcad', ptax: 'CAD', dataType: PTAX, source: 'Banco Central do Brasil (PTAX)', name: 'USD/CAD', quote: 'CAD per 1 USD', series: 'DEXCAUS', fred: { id: 'DEXCAUS' },
               what: 'How many Canadian dollars one US dollar buys.', read: 'Up = loonie weaker. Moves with oil.' }),
           fx({ id: 'usdmxn', name: 'USD/MXN', quote: 'MXN per 1 USD', series: 'DEXMXUS', fred: { id: 'DEXMXUS' },
               what: 'How many Mexican pesos one dollar buys.', read: 'Up = peso weaker. The most liquid LatAm currency: often a proxy hedge for EM risk.',

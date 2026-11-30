@@ -462,7 +462,7 @@ MUNDO.ui = (function () {
           <span class="sec-num">${sec.num}</span><h1>${esc(sec.title)}</h1>
           <span class="badge badge-amber">END OF DAY</span>
         </div>
-        <p class="mk-sub">Global markets through a Brazilian lens. Official sources only: FRED, Banco Central do Brasil and Tesouro Nacional. No real-time quotes: US data lags 1–2 days, global FX is released weekly, and foreign 10Y yields and most commodities are monthly averages. ${live.length} of ${all.length} instruments connected.</p>
+        <p class="mk-sub">Global markets through a Brazilian lens. Official sources only: FRED, Banco Central do Brasil and Tesouro Nacional. No real-time quotes: US data lags 1–2 days. USD/BRL, major currencies and DXY are daily BCB PTAX fixings (~13h Brasília). Other currencies are weekly. Foreign 10Y yields and most commodities are monthly averages. ${live.length} of ${all.length} instruments connected.</p>
       </div>`;
 
     // A. Global market pulse
@@ -579,7 +579,7 @@ MUNDO.ui = (function () {
       ...(mt.benchmark ? [['Benchmark', txt(mt.benchmark)]] : []),
       ['Source', txt(mt.source)],
       ...(mt.bond ? [['Bond used', esc(mt.bond)]] : []),
-      ['Series', mt.fred ? fredLinks(mt.series) : txt(mt.series)],
+      ['Series', mt.fred && mt.fredLink !== false ? fredLinks(mt.series) : txt(mt.series)],
       ['Data from', mt.origin ? esc(mt.origin) : ND],
     ];
     const p = mt.perf;

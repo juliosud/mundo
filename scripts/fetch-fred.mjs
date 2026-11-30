@@ -24,7 +24,7 @@ if (!KEY) { console.error('✗ Missing FRED_API_KEY. Put it in .env or set the e
 const REGISTRIES = ['js/sections/us.js', 'js/sections/assets.js'];
 const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
 for (const f of REGISTRIES) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx);
-const sections = ctx.MUNDO.sections.filter((s) => s.groups.some((g) => g.metrics.some((m) => m.fred || m.bcb || m.tesouro)));
+const sections = ctx.MUNDO.sections.filter((s) => s.groups.some((g) => g.metrics.some((m) => m.fred || m.bcb || m.tesouro || m.ptax || m.dxy)));
 
 /* ---------- History settings ---------- */
 // Keep 10 years for every series (the longest chart range in the app).
@@ -85,6 +85,42 @@ async function bcb(code) {
   throw new Error('BCB kept refusing (rate limit or server error)');
 }
 
+/* ---------- Banco Central do Brasil: PTAX service (Olinda OData API, no key) ---------- */
+// Daily closing ("Fechamento") parity of each currency against the US dollar, in market convention:
+// EUR, GBP, AUD as USD per unit (EUR/USD...); JPY, CHF, CAD, SEK... as units per USD (USD/JPY...).
+const OLINDA = 'https://olinda.bcb.gov.br/olinda/service/PTAX/version/v1/odata';
+const PTAX_TYPE = 'BCB PTAX fixing · daily (~13h Brasília)';
+const mmddyyyy = (iso) => { const [y, m, d] = iso.split('-'); return `${m}-${d}-${y}`; };
+const ptaxCache = new Map();
+function ptax(cur) {
+  if (!ptaxCache.has(cur)) ptaxCache.set(cur, ptaxRequest(cur));
+  return ptaxCache.get(cur);
+}
+async function ptaxRequest(cur) {
+  const today = new Date().toISOString().slice(0, 10);
+  const url = `${OLINDA}/ExchangeRatePeriod(moeda=@moeda,dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)`
+    + `?@moeda='${cur}'&@dataInicial='${mmddyyyy(yearsAgo(HISTORY_YEARS))}'&@dataFinalCotacao='${mmddyyyy(today)}'`
+    + `&$filter=${encodeURIComponent("tipoBoletim eq 'Fechamento'")}&$select=paridadeVenda,dataHoraCotacao&$format=json`;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (res.status === 429 || res.status >= 500) { await sleep(2000 * attempt); continue; }
+    if (!res.ok) throw new Error(`BCB PTAX HTTP ${res.status}`);
+    const rows = (await res.json()).value || [];
+    const obs = rows.map((r) => [r.dataHoraCotacao.slice(0, 10), Number(r.paridadeVenda)]).filter(([, v]) => Number.isFinite(v) && v > 0);
+    if (!obs.length) throw new Error(`BCB PTAX: no ${cur} data`);
+    return obs.sort((a, b) => a[0].localeCompare(b[0]));
+  }
+  throw new Error('BCB PTAX kept refusing (rate limit or server error)');
+}
+// US Dollar Index computed with ICE's published DXY formula, from the PTAX parities above.
+const DXY_WEIGHTS = { EUR: -0.576, JPY: 0.136, GBP: -0.119, CAD: 0.091, SEK: 0.042, CHF: 0.036 };
+async function dxyFromPtax() {
+  const curs = Object.keys(DXY_WEIGHTS);
+  const maps = (await Promise.all(curs.map(ptax))).map((s) => new Map(s));
+  const dates = [...maps[0].keys()].filter((d) => maps.every((m) => m.has(d))).sort();
+  return dates.map((d) => [d, 50.14348112 * curs.reduce((p, c, k) => p * Math.pow(maps[k].get(d), DXY_WEIGHTS[c]), 1)]);
+}
+
 /* ---------- Tesouro Nacional: Tesouro Direto rates (open data, CSV) ---------- */
 const TESOURO_CSV = 'https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/resource/796d2059-14e9-44e3-80c9-2d9e30b405c1/download/precotaxatesourodireto.csv';
 let tesouroRows = null;
@@ -139,6 +175,23 @@ function pack(obs, freq, scale = 1) {
 function jobsFor(sec, out) {
   const jobs = [];
   for (const g of sec.groups) for (const mt of g.metrics) {
+    if (mt.dxy) {
+      jobs.push([mt.id, async () => {
+        out.series[mt.id] = { ...pack(await dxyFromPtax(), mt.freq), origin: 'Computed from Banco Central do Brasil PTAX rates (ICE DXY formula)', dataType: PTAX_TYPE, series: 'BCB PTAX · EUR JPY GBP CAD SEK CHF', fredLink: false };
+      }]);
+      continue;
+    }
+    if (mt.ptax) {
+      jobs.push([mt.id, async () => {
+        try {
+          out.series[mt.id] = { ...pack(await ptax(mt.ptax), mt.freq), origin: 'Banco Central do Brasil (PTAX)', dataType: PTAX_TYPE, series: `BCB PTAX · ${mt.ptax}`, fredLink: false };
+        } catch (e) {
+          if (!mt.fred) throw e;                                     // fall back to FRED (weekly) if PTAX is unavailable
+          out.series[mt.id] = { ...pack(await observations(mt.fred.id), mt.freq), origin: `FRED (fallback: ${why(e)})` };
+        }
+      }]);
+      continue;
+    }
     if (mt.bcb) {
       jobs.push([mt.id, async () => { out.series[mt.id] = { ...pack(await bcb(mt.bcb.code), mt.freq), origin: 'Banco Central do Brasil (SGS)' }; }]);
       continue;
