@@ -198,7 +198,7 @@ MUNDO.ui = (function () {
           <h1>Economy</h1>
           ${statusBadge(sec.status)}
         </div>
-        <div class="seg seg-lg econ-seg">${regs.map((r) => `<a class="seg-btn${r === sec ? ' on' : ''}" href="#/economy/${r.id}">${esc(r.region)}</a>`).join('')}</div>
+        <div class="econ-toggle"><div class="seg seg-lg">${regs.map((r) => `<button class="seg-btn${r === sec ? ' on' : ''}" data-econ="${r.id}">${esc(r.region)}</button>`).join('')}</div></div>
       </div>`;
     }
     return `

@@ -239,6 +239,8 @@
   /* ---------- Events ---------- */
   el.main.addEventListener('click', (e) => {
     // Section 04 controls: region selector and performance tabs (re-render, keep scroll)
+    const econ = e.target.closest('[data-econ]');
+    if (econ) { location.hash = `#/economy/${econ.dataset.econ}`; return; }
     const ctl = e.target.closest('[data-region],[data-ptab]');
     if (ctl) {
       if (ctl.dataset.region) view.region = ctl.dataset.region;
