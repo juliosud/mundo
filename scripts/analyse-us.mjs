@@ -80,7 +80,8 @@ if (DATA.extra && DATA.extra.DGS3MO) {
 }
 const ids = new Set(metrics.map((m) => m.id));
 const input = { dataDownloadedAt: DATA.generatedAt, metrics };
-const inputHash = crypto.createHash('sha256').update(JSON.stringify(input)).digest('hex').slice(0, 16);
+// Hash only the numbers (not the download time), so an unchanged dataset never triggers a new API call
+const inputHash = crypto.createHash('sha256').update(JSON.stringify(metrics)).digest('hex').slice(0, 16);
 
 /* ---------- Previous analysis (reuse when the data didn't change) ---------- */
 async function previous() {
