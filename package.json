@@ -1,0 +1,13 @@
+{
+  "name": "mundo",
+  "version": "0.2.0",
+  "private": true,
+  "description": "MUNDO: personal global financial markets monitor",
+  "type": "module",
+  "scripts": {
+    "fetch": "node scripts/fetch-fred.mjs"
+  },
+  "engines": {
+    "node": ">=20.12"
+  }
+}

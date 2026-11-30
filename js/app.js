@@ -1,0 +1,192 @@
+/* ============================================================
+   App: hash router, navigation, drawer, clock.
+   Routes: #/<sectionId>[/<groupId>]
+   ============================================================ */
+(function () {
+  const { sections, ui } = MUNDO;
+  const $ = (s) => document.querySelector(s);
+  const el = {
+    sidebar: $('#sidebar'), tabbar: $('#tabbar'), main: $('#main'), status: $('#statusbar'),
+    drawer: $('#drawer'), scrim: $('#scrim'), clock: $('#clock'), menu: $('#menuBtn'),
+  };
+
+  /* ---------- Merge data into the registry ---------- */
+  // Only source of values: data/us.js, generated from FRED by `npm run fetch`.
+  const DATA = window.MUNDO_DATA || null;
+  MUNDO.data = { extra: (DATA && DATA.extra) || {} };
+  sections.forEach((s) => s.groups.forEach((g) => g.metrics.forEach((mt) => {
+    const d = DATA && DATA.series[mt.id];
+    if (!d) return;
+    Object.assign(mt, {
+      value: d.value, previous: d.previous, period: d.period, asOf: d.date, prevDate: d.prevDate,
+      display: d.display || null, prevDisplay: d.prevDisplay || null, lastChange: d.lastChange || null,
+      history: d.history ? d.history.map((p) => p[1]) : null,
+      historyDates: d.history ? d.history.map((p) => p[0]) : null,
+      origin: 'FRED',
+    });
+  })));
+
+  const pill = document.getElementById('dataPill');
+  if (DATA) {
+    const t = new Date(DATA.generatedAt);
+    pill.className = 'pill pill-green';
+    pill.textContent = `● FRED · ${t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
+    pill.title = `Data downloaded from ${DATA.source} at ${t.toLocaleString()}. Run "npm run fetch" to refresh.`
+      + (DATA.errors && DATA.errors.length ? `\nFailed: ${DATA.errors.join('; ')}` : '');
+  }
+
+  // Metric index per section: id -> { mt, g }
+  const index = {};
+  sections.forEach((s) => {
+    index[s.id] = {};
+    s.groups.forEach((g) => g.metrics.forEach((mt) => { index[s.id][mt.id] = { mt, g }; }));
+  });
+  const lookupFor = (s) => Object.fromEntries(Object.entries(index[s.id]).map(([k, v]) => [k, v.mt]));
+
+  let current = sections[0];
+
+  /* ---------- Navigation ---------- */
+  function renderNav() {
+    el.sidebar.innerHTML = `
+      <div class="nav-label">Sections</div>
+      ${sections.map((s) => `
+        <a class="nav-item ${s === current ? 'active' : ''}" href="#/${s.id}">
+          <span class="nav-num">${s.num}</span>
+          <span class="nav-title">${ui.esc(s.title)}</span>
+          ${s.status === 'active' ? '<span class="nav-dot"></span>' : ''}
+        </a>
+        ${s === current ? `<div class="nav-sub">${s.groups.map((g) =>
+          `<a href="#/${s.id}/${g.id}">${ui.esc(g.title)}</a>`).join('')}</div>` : ''}
+      `).join('')}
+      <div class="nav-foot">${DATA ? 'Phase 2 · Live US data<br><span class="muted">01 from FRED · 02–07 placeholders</span>' : 'Phase 1 · Structure<br><span class="muted">Values are placeholders</span>'}</div>`;
+
+    el.tabbar.innerHTML = sections.map((s) => `
+      <a class="tab ${s === current ? 'active' : ''}" href="#/${s.id}">
+        <span class="nav-num">${s.num}</span><span>${ui.esc(s.short)}</span>
+      </a>`).join('');
+    const active = el.tabbar.querySelector('.active');
+    if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+
+  function renderStatus() {
+    let total = 0, live = 0;
+    sections.forEach((s) => s.groups.forEach((g) => g.metrics.forEach((mt) => { total++; if (mt.value != null) live++; })));
+    el.status.innerHTML = `
+      <span>MUNDO v0.1</span>
+      <span>${sections.length} sections · ${total} metrics tracked</span>
+      <span class="${live ? '' : 'amber'}">${live} / ${total} connected</span>
+      <span class="sb-right muted">${DATA ? `Source: ${ui.esc(DATA.source)} · — = not connected yet` : 'Placeholders shown as — · No values are real data'}</span>`;
+  }
+
+  /* ---------- Routing ---------- */
+  function route() {
+    const [, sid, gid] = (location.hash || '#/us').split('/');
+    const sec = sections.find((s) => s.id === sid) || sections[0];
+    const changed = sec !== current || !el.main.innerHTML;
+    current = sec;
+    if (changed) {
+      el.main.innerHTML = ui.sectionPage(sec, lookupFor(sec));
+      renderNav();
+      document.title = `MUNDO · ${sec.title}`;
+    }
+    closeSidebar();
+    const target = gid && document.getElementById(`g-${sec.id}-${gid}`);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else if (changed) el.main.scrollTo(0, 0);
+  }
+
+  /* ---------- Drawer ---------- */
+  // Chart period chosen by the user; kept while the page is open (default 1Y)
+  const chartState = { range: ui.DEFAULT_RANGE, mt: null, geom: null };
+
+  function openDrawer(id) {
+    const hit = index[current.id][id];
+    if (!hit) return;
+    const { html, geom } = ui.drawer(hit.mt, current, hit.g, chartState.range);
+    el.drawer.innerHTML = html;
+    Object.assign(chartState, { mt: hit.mt, geom });
+    el.drawer.classList.add('open'); el.scrim.classList.add('on');
+    el.drawer.setAttribute('aria-hidden', 'false');
+  }
+
+  function setRange(key) {
+    chartState.range = key;
+    const box = document.getElementById('drawerChart');
+    if (!box || !chartState.mt) return;
+    const { html, geom } = ui.drawerChart(chartState.mt, key);
+    box.innerHTML = html;
+    chartState.geom = geom;
+  }
+
+  // Hover / touch readout: nearest point to the pointer
+  function hover(e) {
+    const svg = e.target.closest && e.target.closest('svg.chart-hover');
+    const g = chartState.geom;
+    if (!svg || !g) return;
+    const rect = svg.getBoundingClientRect();
+    const vx = ((e.clientX - rect.left) / rect.width) * g.W;
+    let lo = 0, hi = g.pts.length - 1;                       // binary search on x
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (g.pts[mid][0] < vx) lo = mid; else hi = mid; }
+    const i = Math.abs(g.pts[lo][0] - vx) <= Math.abs(g.pts[hi][0] - vx) ? lo : hi;
+    const [px, py] = g.pts[i];
+    const grp = svg.querySelector('.hov'), line = grp.querySelector('line'), dot = grp.querySelector('circle');
+    grp.style.display = '';
+    line.setAttribute('x1', px); line.setAttribute('x2', px);
+    dot.setAttribute('cx', px); dot.setAttribute('cy', py);
+    const tip = svg.parentElement.querySelector('.hov-tip');
+    tip.hidden = false;
+    tip.innerHTML = ui.hoverText(g, i);
+    const pct = (px / g.W) * 100;
+    tip.style.left = pct > 60 ? '' : `calc(${pct}% + 8px)`;
+    tip.style.right = pct > 60 ? `calc(${100 - pct}% + 8px)` : '';
+  }
+  function hoverEnd(e) {
+    const svg = e.target.closest && e.target.closest('svg.chart-hover');
+    if (!svg) return;
+    svg.querySelector('.hov').style.display = 'none';
+    svg.parentElement.querySelector('.hov-tip').hidden = true;
+  }
+  el.drawer.addEventListener('pointermove', hover);
+  el.drawer.addEventListener('pointerdown', hover);
+  el.drawer.addEventListener('pointerout', hoverEnd);
+  function closeDrawer() {
+    el.drawer.classList.remove('open'); el.scrim.classList.remove('on');
+    el.drawer.setAttribute('aria-hidden', 'true');
+  }
+
+  /* ---------- Mobile sidebar ---------- */
+  function closeSidebar() { el.sidebar.classList.remove('open'); if (!el.drawer.classList.contains('open')) el.scrim.classList.remove('on'); }
+  el.menu.addEventListener('click', () => { el.sidebar.classList.toggle('open'); el.scrim.classList.toggle('on', el.sidebar.classList.contains('open')); });
+
+  /* ---------- Events ---------- */
+  el.main.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-metric]');
+    if (!t || e.target.closest('a[target="_blank"]')) return;
+    e.preventDefault();
+    openDrawer(t.dataset.metric);
+  });
+  el.drawer.addEventListener('click', (e) => {
+    if (e.target.closest('[data-close]')) return closeDrawer();
+    const r = e.target.closest('[data-range]');
+    if (r) setRange(r.dataset.range);
+  });
+  el.scrim.addEventListener('click', () => { closeDrawer(); closeSidebar(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeDrawer(); closeSidebar(); }
+  });
+  window.addEventListener('hashchange', route);
+
+  /* ---------- Clock ---------- */
+  function tick() {
+    const d = new Date();
+    const date = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: '2-digit', year: 'numeric' });
+    const time = d.toLocaleTimeString('en-US', { hour12: false });
+    const ny = d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' });
+    el.clock.innerHTML = `${date} <b>${time}</b> <span class="muted">NY ${ny}</span>`;
+  }
+  tick(); setInterval(tick, 1000);
+
+  renderStatus();
+  el.main.innerHTML = '';
+  route();
+})();

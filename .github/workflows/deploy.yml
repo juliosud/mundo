@@ -1,0 +1,55 @@
+# Fetches fresh FRED data and publishes MUNDO to GitHub Pages.
+# Runs on every push to main, twice a day on weekdays, and on demand (Actions tab → Run workflow).
+name: Refresh data & deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 13:00 UTC ≈ 8–9am New York (after 8:30 data releases)
+    # 22:00 UTC ≈ 5–6pm New York (after the market close)
+    - cron: '0 13,22 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download data from FRED
+        run: npm run fetch
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+
+      - name: Assemble site
+        run: |
+          mkdir _site
+          cp -r index.html manifest.webmanifest css js data icons _site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
