@@ -24,6 +24,8 @@ MUNDO.sections = MUNDO.sections || [];
 
   MUNDO.sections.push({
     id: 'us',
+    parent: 'economy',
+    region: 'United States',
     num: '01',
     title: 'United States Economy',
     short: 'US Economy',

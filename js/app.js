@@ -1,6 +1,6 @@
 /* ============================================================
    App: hash router, navigation, drawer, clock.
-   Routes: #/<sectionId>[/<groupId>]
+   Routes: #/<sectionId>[/<groupId>] · #/economy/<us|br|eu>[/<groupId>]
    ============================================================ */
 (function () {
   const { ui } = MUNDO;
@@ -52,32 +52,49 @@
   });
   const lookupFor = (s) => Object.fromEntries(Object.entries(index[s.id]).map(([k, v]) => [k, v.mt]));
 
-  let current = sections[0];
+  /* ---------- Economy: one nav entry, regions as sub-pages ---------- */
+  const REGION_ORDER = ['us', 'br', 'eu'];
+  const regions = sections.filter((s) => s.parent === 'economy').sort((a, b) => REGION_ORDER.indexOf(a.id) - REGION_ORDER.indexOf(b.id));
+  const ECON = { id: 'economy', num: '01', title: 'Economy', short: 'Economy', status: 'active', groups: [] };
+  const navSections = [ECON, ...sections.filter((s) => !s.parent)].sort((a, b) => a.num.localeCompare(b.num));
+  const navOf = (sec) => (sec.parent === 'economy' ? ECON : sec);
+  const hrefOf = (sec) => (sec.parent === 'economy' ? `#/economy/${sec.id}` : `#/${sec.id}`);
+  MUNDO.economyRegions = regions;
+
+  let current = regions[0] || sections[0];
   // Section 04 view state: selected region and performance tab
   const view = { region: 'americas', ptab: 'brazil' };
   const render = (sec) => ui.sectionPage(sec, lookupFor(sec), view);
 
   /* ---------- Navigation ---------- */
   function renderNav() {
+    const active = navOf(current);
+    const sub = (s) => {
+      if (s !== active) return '';
+      if (s === ECON) {
+        return `<div class="nav-sub">${regions.map((r) => `<a class="${r === current ? 'on' : ''}" href="#/economy/${r.id}">${ui.esc(r.region)}</a>`
+          + (r === current ? r.groups.map((g) => `<a class="nav-sub2" href="#/economy/${r.id}/${g.id}">${ui.esc(g.title)}</a>`).join('') : '')).join('')}</div>`;
+      }
+      return `<div class="nav-sub">${s.groups.map((g) => `<a href="#/${s.id}/${g.id}">${ui.esc(g.title)}</a>`).join('')}</div>`;
+    };
     el.sidebar.innerHTML = `
       <div class="nav-label">Sections</div>
-      ${sections.map((s) => `
-        <a class="nav-item ${s === current ? 'active' : ''}" href="#/${s.id}">
+      ${navSections.map((s) => `
+        <a class="nav-item ${s === active ? 'active' : ''}" href="${s === ECON ? '#/economy' : '#/' + s.id}">
           <span class="nav-num">${s.num}</span>
           <span class="nav-title">${ui.esc(s.title)}</span>
           ${s.status === 'active' ? '<span class="nav-dot"></span>' : ''}
         </a>
-        ${s === current ? `<div class="nav-sub">${s.groups.map((g) =>
-          `<a href="#/${s.id}/${g.id}">${ui.esc(g.title)}</a>`).join('')}</div>` : ''}
+        ${sub(s)}
       `).join('')}
-      <div class="nav-foot">${DATA ? 'Live: 01 US Economy · 04 Assets<br><span class="muted">FRED · BCB · Tesouro · end of day</span>' : 'No data loaded<br><span class="muted">Run npm run fetch</span>'}</div>`;
+      <div class="nav-foot">${DATA ? 'Live: 01 Economy (US · Brazil · Europe) · 03 Assets<br><span class="muted">FRED · BCB · Tesouro · end of day</span>' : 'No data loaded<br><span class="muted">Run npm run fetch</span>'}</div>`;
 
-    el.tabbar.innerHTML = sections.map((s) => `
-      <a class="tab ${s === current ? 'active' : ''}" href="#/${s.id}">
+    el.tabbar.innerHTML = navSections.map((s) => `
+      <a class="tab ${s === active ? 'active' : ''}" href="${s === ECON ? '#/economy' : '#/' + s.id}">
         <span class="nav-num">${s.num}</span><span>${ui.esc(s.short)}</span>
       </a>`).join('');
-    const active = el.tabbar.querySelector('.active');
-    if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const activeTab = el.tabbar.querySelector('.active');
+    if (activeTab) activeTab.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
   function renderStatus() {
@@ -85,15 +102,23 @@
     sections.forEach((s) => s.groups.forEach((g) => g.metrics.forEach((mt) => { total++; if (mt.value != null) live++; })));
     el.status.innerHTML = `
       <span>MUNDO v0.1</span>
-      <span>${sections.length} sections · ${total} metrics tracked</span>
+      <span>${navSections.length} sections · ${total} metrics tracked</span>
       <span class="${live ? '' : 'amber'}">${live} / ${total} connected</span>
       <span class="sb-right muted">${DATA ? `Source: ${ui.esc(DATA.source)} · end-of-day · — = not connected yet` : 'No data loaded'}</span>`;
   }
 
   /* ---------- Routing ---------- */
   function route() {
-    const [, sid, gid] = (location.hash || '#/us').split('/');
-    const sec = sections.find((s) => s.id === sid) || sections[0];
+    let [, sid, a, b] = (location.hash || '#/economy').split('/');
+    if (regions.some((r) => r.id === sid)) { b = a; a = sid; sid = 'economy'; }      // old links: #/us, #/us/rates
+    let sec, gid;
+    if (sid === 'economy' || !sid) {
+      sec = regions.find((r) => r.id === a) || regions[0];
+      gid = regions.some((r) => r.id === a) ? b : a;
+    } else {
+      sec = sections.find((s) => s.id === sid && !s.parent) || regions[0];
+      gid = a;
+    }
     const changed = sec !== current || !el.main.innerHTML;
     current = sec;
     // Section 04: sidebar links pick the performance tab

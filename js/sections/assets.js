@@ -36,7 +36,7 @@ MUNDO.sections = MUNDO.sections || [];
 
   MUNDO.sections.push({
     id: 'assets',
-    num: '04',
+    num: '03',
     title: 'Asset Performance',
     short: 'Asset Performance',
     status: 'active',

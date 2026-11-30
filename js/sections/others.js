@@ -22,19 +22,9 @@ MUNDO.sections = MUNDO.sections || [];
     'Consumer Staples', 'Utilities', 'Materials', 'Real Estate', 'Communication Services'];
 
   MUNDO.sections.push(
+    // 02 · Global Economy was merged into 01 · Economy (js/sections/br.js, eu.js)
     {
-      id: 'global', num: '02', title: 'Global Economy', short: 'Global Economy', status: 'planned',
-      question: 'What is happening in global markets?',
-      groups: [
-        g('eu', 'Europe', ['GDP', 'CPI / HICP', 'Unemployment', 'Manufacturing PMI', 'Services PMI', 'ECB Interest Rate', 'German Industrial Production', 'German Bund Yields']),
-        g('cn', 'China', ['GDP', 'Manufacturing PMI (NBS)', 'Manufacturing PMI (Caixin)', 'Services PMI', 'Industrial Production', 'Retail Sales', 'Fixed Asset Investment', 'CPI', 'PPI', 'Exports', 'Imports', 'PBOC Interest Rates']),
-        g('jp', 'Japan', ['GDP', 'CPI', 'Unemployment', 'Industrial Production', 'Tankan Survey', 'BOJ Interest Rate', 'Wage Growth', 'USD/JPY']),
-        g('br', 'Brazil', ['GDP', 'IPCA Inflation', 'Unemployment', 'Selic Interest Rate', 'Industrial Production', 'Retail Sales', 'USD/BRL', 'Ibovespa', 'Fiscal Balance', 'Government Debt']),
-        g('geo', 'Geopolitics', ['US–China Relations', 'Middle East', 'Russia–Ukraine', 'Taiwan', 'Trade Policy and Tariffs', 'Sanctions', 'Elections', 'Energy Security'], { type: 'topics' }),
-      ],
-    },
-    {
-      id: 'flows', num: '03', title: 'Capital Flows', short: 'Capital Flows', status: 'planned',
+      id: 'flows', num: '02', title: 'Capital Flows', short: 'Capital Flows', status: 'planned',
       question: 'Where is capital flowing?',
       groups: [
         g('alloc', 'Asset Allocation', ['Global Equity Fund Flows', 'Global Bond Fund Flows', 'Money-Market Fund Flows', 'Cash Allocations', 'Developed vs. Emerging Markets']),
@@ -43,9 +33,9 @@ MUNDO.sections = MUNDO.sections || [];
         g('fi', 'Fixed Income Flows', ['Government Bonds', 'Investment Grade', 'High Yield', 'Emerging Market Debt', 'Short Duration', 'Long Duration']),
       ],
     },
-    // 04 · Asset Performance lives in its own file: js/sections/assets.js
+    // 03 · Asset Performance lives in its own file: js/sections/assets.js
     {
-      id: 'sentiment', num: '05', title: 'Investor Sentiment & Risk', short: 'Sentiment & Risk', status: 'planned',
+      id: 'sentiment', num: '04', title: 'Investor Sentiment & Risk', short: 'Sentiment & Risk', status: 'planned',
       question: 'What are investors concerned about?',
       groups: [
         g('risk', 'Market Risk', ['VIX', 'MOVE', 'Credit Spreads', 'Yield Curve', 'Financial Conditions', 'Credit Conditions', 'Inflation Expectations']),
@@ -54,7 +44,7 @@ MUNDO.sections = MUNDO.sections || [];
       ],
     },
     {
-      id: 'opps', num: '06', title: 'Investment Opportunities', short: 'Opportunities', status: 'planned',
+      id: 'opps', num: '05', title: 'Investment Opportunities', short: 'Opportunities', status: 'planned',
       question: 'What investment themes are emerging?',
       matrixColumns: ['Rel. Perf.', 'Valuation', 'Fwd P/E', 'P/B', 'Earn. Yield', 'Div. Yield', 'EPS Rev.', 'Flows', 'Positioning'],
       groups: [
@@ -64,7 +54,7 @@ MUNDO.sections = MUNDO.sections || [];
       ],
     },
     {
-      id: 'hf', num: '07', title: 'Hedge Fund Industry', short: 'Hedge Funds', status: 'planned',
+      id: 'hf', num: '06', title: 'Hedge Fund Industry', short: 'Hedge Funds', status: 'planned',
       question: 'What is happening in the hedge fund industry?',
       groups: [
         g('ind', 'Industry Overview', ['Global Hedge Fund AUM', 'Industry Flows', 'Fund Launches', 'Fund Closures', 'Performance by Strategy', 'Geographic Allocation']),

@@ -2,7 +2,7 @@
   "name": "MUNDO · Global Financial Markets Monitor",
   "short_name": "MUNDO",
   "description": "Personal global financial markets monitor.",
-  "start_url": "./index.html#/us",
+  "start_url": "./index.html#/economy",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",

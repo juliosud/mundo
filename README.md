@@ -17,7 +17,9 @@
 | **Phase 3** | Online at https://juliosud.github.io/mundo/ · installable on phone · data refresh twice a day on weekdays (GitHub Actions) | ✅ Done |
 | **Phase 4a** | **04 · Asset Performance** through a Brazilian client lens: A. Global Pulse · B. Brazil Monitor · C. Global Drivers · D. Commodities · E. Volatility & Credit · Movers · Performance. 49 of 73 instruments live (FRED + Banco Central do Brasil + Tesouro Nacional) | ✅ Done |
 | Phase 4b | Market-data provider (official API) for what is still missing: Ibovespa, Brazil CDS, EWZ, DI futures, Russell 2000, Europe & APAC indices (except Nikkei), TSX, IPC, gold, silver, DXY, CNH, MOVE, EMBI, China & India 10Y. Daily (not monthly) foreign yields and commodities | ⏳ Next |
-| Phase 5 | Fill in sections 02, 03, 05, 06, 07 | ⏳ |
+| **Phase 4c** | **01 · Economy** merges the old 01 (US) and 02 (Global) pages, with a **United States / Brazil / Europe** toggle. Brazil: BCB SGS (IBC-Br, IPCA, PNAD, Selic, fiscal) + Tesouro yields. Europe: FRED (GDP, HICP, ECB rate, Bund) + PTAX EUR/USD. Sections renumbered: 02 Capital Flows, 03 Asset Performance, 04 Sentiment, 05 Opportunities, 06 Hedge Funds | ✅ Done |
+| **Phase 4d** | **AI analysis** of the US economy (Claude): headline, cycle, themes (what + why), Fed, conflicting signals, risks, Brazil implications, what to watch. Runs in GitHub Actions only when US data changes (~$0.18 per run) | ✅ Done |
+| Phase 5 | Fill in sections 02, 04, 05, 06. Euro-area unemployment via Eurostat API. AI analysis for Brazil and Europe | ⏳ |
 | Later | SEP / dot plot, alerts, notes per metric, "what changed today" view | 💡 Ideas |
 
 **Perspective:** built from the US for Brazilian institutional clients, so everything is read through a **US ↔ Brazil** lens.
@@ -53,6 +55,8 @@ mundo/
 ├── js/
 │   ├── sections/us.js      01 · US Economy: metric registry (metadata + FRED settings)
 │   ├── sections/us-explain.js  Plain-language "What it is / How to read it" per metric
+│   ├── sections/br.js      01 · Economy › Brazil (BCB SGS + Tesouro)
+│   ├── sections/eu.js      01 · Economy › Europe (FRED + PTAX)
 │   ├── sections/assets.js  04 · Asset Performance: instruments, regions, FRED settings, explanations
 │   ├── sections/others.js  02, 03, 05–07: structured outlines (names only, metadata TBD)
 │   ├── ui.js               Rendering components (tables, KPI strip, charts, drawer)
@@ -116,7 +120,9 @@ It should help me answer:
 6. What investment themes are emerging?
 7. What is happening in the hedge fund industry?
 
-## Main Navigation: seven sections
+## Main Navigation: six sections
+
+> Since Phase 4c, the old 01 (US Economy) and 02 (Global Economy) are one section: **01 · Economy** with a United States / Brazil / Europe toggle. The outline below keeps the original numbering for reference.
 
 ### 01. UNITED STATES ECONOMY ✅ live (FRED)
 

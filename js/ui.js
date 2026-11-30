@@ -189,6 +189,18 @@ MUNDO.ui = (function () {
 
   /* ---------- Section header ---------- */
   function sectionHeader(sec) {
+    if (sec.parent === 'economy') {
+      const regs = MUNDO.economyRegions || [];
+      return `
+      <div class="sec-head">
+        <div class="sec-title">
+          <span class="sec-num">01</span>
+          <h1>Economy</h1>
+          ${statusBadge(sec.status)}
+        </div>
+        <div class="seg seg-lg econ-seg">${regs.map((r) => `<a class="seg-btn${r === sec ? ' on' : ''}" href="#/economy/${r.id}">${esc(r.region)}</a>`).join('')}</div>
+      </div>`;
+    }
     return `
       <div class="sec-head">
         <div class="sec-title">

@@ -21,7 +21,7 @@ const KEY = process.env.FRED_API_KEY;
 if (!KEY) { console.error('✗ Missing FRED_API_KEY. Put it in .env or set the environment variable.'); process.exit(1); }
 
 /* ---------- Load the registries (same files the browser uses) ---------- */
-const REGISTRIES = ['js/sections/us.js', 'js/sections/assets.js'];
+const REGISTRIES = ['js/sections/us.js', 'js/sections/br.js', 'js/sections/eu.js', 'js/sections/assets.js'];
 const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
 for (const f of REGISTRIES) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx);
 const sections = ctx.MUNDO.sections.filter((s) => s.groups.some((g) => g.metrics.some((m) => m.fred || m.bcb || m.tesouro || m.ptax || m.dxy)));
@@ -83,6 +83,23 @@ async function bcb(code) {
       .filter(([d, v]) => d <= today && Number.isFinite(v));   // Selic target lists future days; keep up to today
   }
   throw new Error('BCB kept refusing (rate limit or server error)');
+}
+
+// % change on SGS series (SGS has no unit conversions like FRED):
+// 'pch' = vs. previous observation, 'pc1' = vs. the observation one year earlier (same month)
+function transform(obs, kind) {
+  if (!kind) return obs;
+  const byDate = new Map(obs);
+  const out = [];
+  for (let k = 1; k < obs.length; k++) {
+    const [d, v] = obs[k];
+    let ref = null;
+    if (kind === 'pch') ref = obs[k - 1][1];
+    if (kind === 'pc1') ref = byDate.get(`${Number(d.slice(0, 4)) - 1}${d.slice(4)}`) ?? null;
+    if (ref) out.push([d, (v / ref - 1) * 100]);
+  }
+  if (!out.length) throw new Error(`no data after ${kind} transform`);
+  return out;
 }
 
 /* ---------- Banco Central do Brasil: PTAX service (Olinda OData API, no key) ---------- */
@@ -193,7 +210,7 @@ function jobsFor(sec, out) {
       continue;
     }
     if (mt.bcb) {
-      jobs.push([mt.id, async () => { out.series[mt.id] = { ...pack(await bcb(mt.bcb.code), mt.freq), origin: 'Banco Central do Brasil (SGS)' }; }]);
+      jobs.push([mt.id, async () => { out.series[mt.id] = { ...pack(transform(await bcb(mt.bcb.code), mt.bcb.transform), mt.freq), origin: 'Banco Central do Brasil (SGS)' }; }]);
       continue;
     }
     if (mt.tesouro) {
