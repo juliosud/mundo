@@ -11,6 +11,11 @@ on:
     - cron: '30 16 * * 1-5'
     - cron: '0 22 * * 1-5'
   workflow_dispatch:
+    inputs:
+      run_analysis:
+        description: 'Run the AI analysis (calls the Claude API, about $0.18)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,11 +49,14 @@ jobs:
           TESOURO_FROM_FILE: "1"
 
       - name: AI analysis of the US economy (Claude)
-        # Only calls the API when the US data changed; never blocks the deploy.
+        # Calls the Claude API ONLY when explicitly requested: "Run workflow" with run_analysis ticked,
+        # or a commit message containing [run-analysis]. Otherwise it keeps the published analysis.
+        # The API key is only passed to requested runs. Never blocks the deploy.
         run: node scripts/analyse-us.mjs || echo "::warning title=AI analysis::script crashed (exit $?)"
         continue-on-error: true
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RUN_AI_ANALYSIS: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_analysis) || contains(github.event.head_commit.message, '[run-analysis]') }}
+          ANTHROPIC_API_KEY: ${{ ((github.event_name == 'workflow_dispatch' && inputs.run_analysis) || contains(github.event.head_commit.message, '[run-analysis]')) && secrets.ANTHROPIC_API_KEY || '' }}
           PREVIOUS_DATA_URL: https://juliosud.github.io/mundo
 
       - name: Assemble site

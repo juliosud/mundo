@@ -104,9 +104,13 @@ function write(obj) {
 }
 
 const prev = await previous();
-if (prev && prev.inputHash === inputHash && !process.argv.includes('--force')) {
-  write(prev);
-  note('info', `US data unchanged (${inputHash}): reusing the analysis from ${prev.generatedAt}`);
+// The API is called ONLY when explicitly requested by the user:
+//   GitHub: "Run workflow" with "Run the AI analysis" ticked, or a commit message containing [run-analysis]
+//   Locally: node scripts/analyse-us.mjs --run
+const requested = process.env.RUN_AI_ANALYSIS === 'true' || process.argv.includes('--run');
+if (!requested) {
+  if (prev) write(prev);
+  note('info', prev ? `AI analysis not requested: kept the published one from ${prev.generatedAt}` : 'AI analysis not requested (none published yet)');
   process.exit(0);
 }
 if (!process.env.ANTHROPIC_API_KEY) {
