@@ -14,7 +14,7 @@
 | **Phase 2** | Real data for the US section from FRED (28 metrics + 3M bill for the curve) | ✅ Done |
 | **Phase 2b** | Charts: sparklines, history chart in the detail panel, yield curve (now / 1M / 1Y ago) | ✅ Done |
 | **Phase 2c** | **100% FRED rule**: ISM PMIs (licensed, not on FRED) replaced by regional Fed surveys (Philly Fed, Empire State, Dallas Fed). No hand-entered or scraped data | ✅ Done |
-| Phase 3 | Deploy online + install on phone (PWA) + daily auto-refresh (GitHub Actions) | ⏳ Next |
+| **Phase 3** | Online at https://juliosud.github.io/mundo/ · installable on phone · data refresh twice a day on weekdays (GitHub Actions) | ✅ Done |
 | Phase 4 | Fill in sections 02–07 with the same detail as 01 | ⏳ |
 | Later | SEP / dot plot, alerts, notes per metric, "what changed today" view | 💡 Ideas |
 
