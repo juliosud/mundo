@@ -103,7 +103,7 @@ MUNDO.sections = MUNDO.sections || [];
       {
         id: 'fiscal', title: 'Fiscal',
         metrics: [
-          m({ id: 'primary12', name: 'Primary Result, 12m (% GDP)', short: 'Primary', unit: '% GDP · + = deficit', freq: 'Monthly', source: 'Banco Central do Brasil (NFSP)', series: 'SGS 5793',
+          m({ id: 'primary12', name: 'Primary Result, 12m (% GDP, + = deficit)', short: 'Primary deficit', unit: '% GDP', freq: 'Monthly', source: 'Banco Central do Brasil (NFSP)', series: 'SGS 5793',
               bcb: { code: 5793 }, dp: 2, ref: 0,
               benchmark: 'Fiscal framework target',
               what: 'Consolidated public sector primary result over the last 12 months, as % of GDP. In the BCB\'s NFSP convention, a positive number is a DEFICIT and a negative number a surplus.',

@@ -24,13 +24,26 @@ MUNDO.ui = (function () {
   const val = (mt) => mt.display ? esc(mt.display) : num(mt.value, dp(mt));
   const prevVal = (mt) => mt.prevDisplay ? esc(mt.prevDisplay) : num(mt.previous, dp(mt));
 
+  // Economy indicators carry mt.good ('up' | 'down' | 'target' | 'neutral'), set in economy-layout.js.
+  // tone() says whether a move from `from` to `to` is good or bad for the economy.
+  function tone(mt, from, to) {
+    if (!isNum(from) || !isNum(to) || from === to) return 'flat';
+    if (mt.good === 'up') return to > from ? 'good' : 'bad';
+    if (mt.good === 'down') return to < from ? 'good' : 'bad';
+    if (mt.good === 'target') {
+      const a = Math.abs(from - mt.target), b = Math.abs(to - mt.target);
+      return b < a ? 'good' : b > a ? 'bad' : 'flat';
+    }
+    return 'neu';
+  }
+
   function change(mt) {
     if (!isNum(mt.value) || !isNum(mt.previous)) return ND;
     if (mt.kind) return perfCell(chgByKind(mt.kind, mt.value, mt.previous), unitByKind(mt.kind));
     const d = mt.value - mt.previous;
     const p = Math.max(dp(mt), /%|pp/.test(mt.unit || '') ? 2 : dp(mt));
     const r = Number(d.toFixed(p));
-    const cls = r > 0 ? 'up' : r < 0 ? 'down' : 'flat';
+    const cls = mt.good ? (r === 0 ? 'flat' : tone(mt, mt.previous, mt.value)) : (r > 0 ? 'up' : r < 0 ? 'down' : 'flat');
     return `<span class="${cls}">${r > 0 ? '+' : ''}${fmt(r, p)}</span>`;
   }
 
@@ -73,12 +86,14 @@ MUNDO.ui = (function () {
   const headline = (mt) => !mt.perf ? null : isMonthly(mt) ? { x: mt.perf.m1, lbl: '1M' } : { x: mt.perf.d1, lbl: '1D' };
 
   /* ---------- Sparkline ---------- */
-  function spark(history, w = 84, h = 22) {
+  // mt (optional): color by tone (good / bad for the economy) instead of up / down
+  function spark(history, w = 84, h = 22, mt = null) {
     if (Array.isArray(history) && history.length > 1) {
       const ys = history.map(Number), min = Math.min(...ys), max = Math.max(...ys), r = max - min || 1;
       const pts = ys.map((y, i) => `${((i / (ys.length - 1)) * w).toFixed(1)},${(h - 2 - ((y - min) / r) * (h - 4)).toFixed(1)}`).join(' ');
-      const up = ys[ys.length - 1] >= ys[0];
-      return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polyline points="${pts}" class="${up ? 'line-up' : 'line-down'}"/></svg>`;
+      let cls = ys[ys.length - 1] >= ys[0] ? 'line-up' : 'line-down';
+      if (mt && mt.good) { const t = tone(mt, ys[0], ys[ys.length - 1]); cls = t === 'good' ? 'line-up' : t === 'bad' ? 'line-down' : 'line-neu'; }
+      return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><polyline points="${pts}" class="${cls}"/></svg>`;
     }
     return `<svg class="spark spark-empty" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-label="No history"><line x1="0" y1="${h / 2}" x2="${w}" y2="${h / 2}"/></svg>`;
   }
@@ -212,9 +227,7 @@ MUNDO.ui = (function () {
   }
 
   /* ---------- KPI strip ---------- */
-  function kpiStrip(ids, lookup) {
-    const tiles = ids.map((id) => {
-      const mt = lookup[id]; if (!mt) return '';
+  function kpiTile(mt) {
       return `
         <button class="kpi" data-metric="${esc(mt.id)}">
           <div class="kpi-label">${esc(mt.short || mt.name)}</div>
@@ -222,8 +235,20 @@ MUNDO.ui = (function () {
           <div class="kpi-foot"><span>${change(mt)}</span><span class="muted">${txt(mt.period)}</span></div>
           <div class="kpi-unit">${esc(mt.unit || '')}</div>
         </button>`;
+  }
+  function kpiStrip(summary, lookup) {
+    if (typeof summary[0] === 'string') return `<div class="kpis">${summary.map((id) => lookup[id] ? kpiTile(lookup[id]) : '').join('')}</div>`;
+    const themes = summary.map((t, k) => {
+      const mts = t.ids.map((id) => lookup[id]).filter(Boolean);
+      return `
+        <div class="ktheme" style="--n:${mts.length}" data-n="${mts.length}">
+          <div class="ktheme-h"><b>${k + 1}</b>${esc(t.title)}</div>
+          <div class="ktiles">${mts.map(kpiTile).join('')}</div>
+        </div>`;
     }).join('');
-    return `<div class="kpis">${tiles}</div>`;
+    const legend = summary.some((t) => t.ids.some((id) => lookup[id] && lookup[id].good))
+      ? `<div class="tone-legend"><span><i class="good">●</i> better for the economy</span><span><i class="bad">●</i> worse</span><span><i class="neu">●</i> neither (rates, yields, FX)</span><span class="muted">vs. previous reading</span></div>` : '';
+    return `<div class="kthemes">${themes}</div>${legend}`;
   }
 
   /* ---------- Metric table panel ---------- */
@@ -235,7 +260,7 @@ MUNDO.ui = (function () {
         <td class="c-num c-val">${val(mt)}</td>
         <td class="c-num c-prev">${prevVal(mt)}</td>
         <td class="c-num">${change(mt)}</td>
-        <td class="c-trend" title="${SPARK_LABEL[mt.freq] || ''}">${spark(mt.history ? sliceDays(mt, SPARK_DAYS[mt.freq] || 365).vals : null)}</td>
+        <td class="c-trend" title="${SPARK_LABEL[mt.freq] || ''}">${spark(mt.history ? sliceDays(mt, SPARK_DAYS[mt.freq] || 365).vals : null, 84, 22, mt)}</td>
         <td class="c-unit">${txt(mt.unit)}</td>
         <td class="c-bench">${txt(mt.benchmark)}</td>
         <td class="c-period">${txt(mt.period)}</td>
