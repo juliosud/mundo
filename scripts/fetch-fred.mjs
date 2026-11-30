@@ -21,7 +21,7 @@ const KEY = process.env.FRED_API_KEY;
 if (!KEY) { console.error('✗ Missing FRED_API_KEY. Put it in .env or set the environment variable.'); process.exit(1); }
 
 /* ---------- Load the registries (same files the browser uses) ---------- */
-const REGISTRIES = ['js/sections/us.js', 'js/sections/br.js', 'js/sections/eu.js', 'js/sections/assets.js'];
+const REGISTRIES = ['js/sections/us.js', 'js/sections/br.js', 'js/sections/eu.js', 'js/sections/flows.js', 'js/sections/assets.js'];
 const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
 for (const f of REGISTRIES) vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx);
 const sections = ctx.MUNDO.sections.filter((s) => s.groups.some((g) => g.metrics.some((m) => m.fred || m.bcb || m.tesouro || m.ptax || m.dxy)));
@@ -89,6 +89,12 @@ async function bcb(code) {
 // 'pch' = vs. previous observation, 'pc1' = vs. the observation one year earlier (same month)
 function transform(obs, kind) {
   if (!kind) return obs;
+  if (kind === 'sum12') {                      // rolling 12-month sum (monthly series)
+    const out = [];
+    for (let k = 11; k < obs.length; k++) out.push([obs[k][0], obs.slice(k - 11, k + 1).reduce((a, p) => a + p[1], 0)]);
+    if (!out.length) throw new Error('not enough data for a 12-month sum');
+    return out;
+  }
   const byDate = new Map(obs);
   const out = [];
   for (let k = 1; k < obs.length; k++) {
@@ -210,7 +216,7 @@ function jobsFor(sec, out) {
       continue;
     }
     if (mt.bcb) {
-      jobs.push([mt.id, async () => { out.series[mt.id] = { ...pack(transform(await bcb(mt.bcb.code), mt.bcb.transform), mt.freq), origin: 'Banco Central do Brasil (SGS)' }; }]);
+      jobs.push([mt.id, async () => { out.series[mt.id] = { ...pack(transform(await bcb(mt.bcb.code), mt.bcb.transform), mt.freq, mt.bcb.scale), origin: 'Banco Central do Brasil (SGS)' }; }]);
       continue;
     }
     if (mt.tesouro) {

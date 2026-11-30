@@ -23,16 +23,7 @@ MUNDO.sections = MUNDO.sections || [];
 
   MUNDO.sections.push(
     // 02 · Global Economy was merged into 01 · Economy (js/sections/br.js, eu.js)
-    {
-      id: 'flows', num: '02', title: 'Capital Flows', short: 'Capital Flows', status: 'planned',
-      question: 'Where is capital flowing?',
-      groups: [
-        g('alloc', 'Asset Allocation', ['Global Equity Fund Flows', 'Global Bond Fund Flows', 'Money-Market Fund Flows', 'Cash Allocations', 'Developed vs. Emerging Markets']),
-        g('region', 'Regional Flows', ['United States', 'Europe', 'Japan', 'China', 'India', 'Brazil', 'Emerging Markets']),
-        g('sector', 'Sector Flows', sectors11),
-        g('fi', 'Fixed Income Flows', ['Government Bonds', 'Investment Grade', 'High Yield', 'Emerging Market Debt', 'Short Duration', 'Long Duration']),
-      ],
-    },
+    // 02 · Capital Flows lives in its own file: js/sections/flows.js
     // 03 · Asset Performance lives in its own file: js/sections/assets.js
     {
       id: 'sentiment', num: '04', title: 'Investor Sentiment & Risk', short: 'Sentiment & Risk', status: 'planned',

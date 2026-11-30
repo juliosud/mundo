@@ -247,7 +247,7 @@ MUNDO.ui = (function () {
         </div>`;
     }).join('');
     const legend = summary.some((t) => t.ids.some((id) => lookup[id] && lookup[id].good))
-      ? `<div class="tone-legend"><span><i class="good">●</i> better for the economy</span><span><i class="bad">●</i> worse</span><span><i class="neu">●</i> neither (rates, yields, FX)</span><span class="muted">vs. previous reading</span></div>` : '';
+      ? `<div class="tone-legend"><span><i class="good">●</i> good</span><span><i class="bad">●</i> bad</span><span><i class="neu">●</i> neutral (rates, yields, FX, holdings)</span><span class="muted">vs. previous reading</span></div>` : '';
     return `<div class="kthemes">${themes}</div>${legend}`;
   }
 

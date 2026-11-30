@@ -87,7 +87,7 @@
         </a>
         ${sub(s)}
       `).join('')}
-      <div class="nav-foot">${DATA ? 'Live: 01 Economy (US · Brazil · Europe) · 03 Assets<br><span class="muted">FRED · BCB · Tesouro · end of day</span>' : 'No data loaded<br><span class="muted">Run npm run fetch</span>'}</div>`;
+      <div class="nav-foot">${DATA ? 'Live: 01 Economy (US · Brazil · Europe) · 02 Flows · 03 Assets<br><span class="muted">FRED · BCB · Tesouro · end of day</span>' : 'No data loaded<br><span class="muted">Run npm run fetch</span>'}</div>`;
 
     el.tabbar.innerHTML = navSections.map((s) => `
       <a class="tab ${s === active ? 'active' : ''}" href="${s === ECON ? '#/economy' : '#/' + s.id}">
