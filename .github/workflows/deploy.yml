@@ -45,7 +45,7 @@ jobs:
 
       - name: AI analysis of the US economy (Claude)
         # Only calls the API when the US data changed; never blocks the deploy.
-        run: node scripts/analyse-us.mjs
+        run: node scripts/analyse-us.mjs || echo "::warning title=AI analysis::script crashed (exit $?)"
         continue-on-error: true
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

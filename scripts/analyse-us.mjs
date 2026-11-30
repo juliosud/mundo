@@ -24,6 +24,12 @@ import { z } from 'zod';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 try { process.loadEnvFile(path.join(root, '.env')); } catch { /* use real env vars (GitHub secret) */ }
 const MODEL = 'claude-opus-5-5';
+// In GitHub Actions, also emit an annotation so the outcome is visible on the run page
+const note = (level, msg) => {
+  (level === 'error' ? console.error : console.log)(msg);
+  if (process.env.GITHUB_ACTIONS) console.log(`::${level === 'error' ? 'warning' : 'notice'} title=AI analysis::${String(msg).replace(/?
+/g, ' ')}`);
+};
 const OUT = path.join(root, 'data/analysis-us.js');
 
 /* ---------- Load registry + data (same files the browser uses) ---------- */
@@ -33,7 +39,7 @@ for (const f of ['js/sections/us.js', 'js/sections/us-explain.js', 'data/us.js']
 }
 const sec = ctx.MUNDO.sections.find((s) => s.id === 'us');
 const DATA = ctx.MUNDO_DATA && ctx.MUNDO_DATA.us;
-if (!DATA) { console.error('✗ data/us.js not found: run npm run fetch first'); process.exit(0); }
+if (!DATA) { note('error', 'data/us.js not found: run npm run fetch first'); process.exit(0); }
 
 /* ---------- Compact, factual input for the model ---------- */
 const minusDays = (iso, n) => { const d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
@@ -99,12 +105,12 @@ function write(obj) {
 const prev = await previous();
 if (prev && prev.inputHash === inputHash && !process.argv.includes('--force')) {
   write(prev);
-  console.log(`= US data unchanged (${inputHash}): reusing the analysis from ${prev.generatedAt}`);
+  note('info', `US data unchanged (${inputHash}): reusing the analysis from ${prev.generatedAt}`);
   process.exit(0);
 }
 if (!process.env.ANTHROPIC_API_KEY) {
   if (prev) write(prev);
-  console.log('! ANTHROPIC_API_KEY not set: AI analysis skipped' + (prev ? ' (kept the previous one)' : ''));
+  note('error', 'ANTHROPIC_API_KEY not available to this run: AI analysis skipped' + (prev ? ' (kept the previous one)' : ''));
   process.exit(0);
 }
 
@@ -198,13 +204,13 @@ try {
     analysis: a,
     usage: { input: response.usage.input_tokens, output: response.usage.output_tokens },
   });
-  console.log(`✓ AI analysis written (${response.model}, ${response.usage.input_tokens} in / ${response.usage.output_tokens} out tokens)`);
+  note('info', `AI analysis written (${response.model}, ${response.usage.input_tokens} in / ${response.usage.output_tokens} out tokens)`);
   console.log(`  ${a.headline}`);
 } catch (e) {
-  if (e instanceof Anthropic.AuthenticationError) console.error('✗ Invalid ANTHROPIC_API_KEY');
-  else if (e instanceof Anthropic.RateLimitError) console.error('✗ Rate limited by the Claude API');
-  else if (e instanceof Anthropic.APIError) console.error(`✗ Claude API error ${e.status}: ${e.message}`);
-  else console.error(`✗ ${e.message || e}`);
+  if (e instanceof Anthropic.AuthenticationError) note('error', 'Invalid ANTHROPIC_API_KEY');
+  else if (e instanceof Anthropic.RateLimitError) note('error', 'Rate limited by the Claude API');
+  else if (e instanceof Anthropic.APIError) note('error', `Claude API error ${e.status}: ${e.message}`);
+  else note('error', String(e.message || e));
   if (prev) { write(prev); console.error('  kept the previous analysis'); }
   process.exit(0);                               // never block the site deploy
 }
