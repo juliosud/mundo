@@ -627,6 +627,74 @@ MUNDO.ui = (function () {
       </section>`;
   }
 
+  /* ============================================================
+     Release calendar (US page): official upcoming release dates (FRED)
+     ============================================================ */
+  const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const nyToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });   // YYYY-MM-DD
+  const daysBetween = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 864e5);
+  const calDate = (iso) => { const d = new Date(iso + 'T00:00:00Z'); return `${WEEKDAYS[d.getUTCDay()]}, ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`; };
+  function countdown(n) {
+    if (n === 0) return '<span class="cd cd-today">TODAY</span>';
+    if (n === 1) return '<span class="cd cd-soon">TOMORROW</span>';
+    if (n <= 7) return `<span class="cd cd-soon">IN ${n} DAYS</span>`;
+    return `<span class="cd">IN ${n} DAYS</span>`;
+  }
+
+  function calendarPanel(sec, lookup) {
+    const cal = MUNDO.data && MUNDO.data.calendars && MUNDO.data.calendars[sec.id];
+    if (!cal) return '';
+    const today = nyToday();
+    const all = sec.groups.flatMap((g) => g.metrics);
+    const rel = new Map();                       // release → { name, next, daily, metrics }
+    for (const mt of all) {
+      const c = cal[mt.id];
+      if (!c) continue;
+      const next = (c.next || []).find((d) => d >= today);
+      if (!next) continue;
+      const key = c.daily ? 'daily' : c.releaseId;
+      if (!rel.has(key)) rel.set(key, { name: c.daily ? 'Rates & yields: every business day' : c.release, next, daily: c.daily, metrics: [] });
+      const r = rel.get(key);
+      if (next < r.next) r.next = next;
+      r.metrics.push(mt);
+    }
+    const rows = [...rel.values()].sort((a, b) => (a.daily - b.daily) || a.next.localeCompare(b.next));
+    const chip = (mt) => `<button class="ev" data-metric="${esc(mt.id)}"><span>${esc(mt.short || mt.name)}</span></button>`;
+    const html = rows.map((r) => {
+      const n = daysBetween(today, r.next);
+      const core = r.metrics.filter((mt) => mt.core), more = r.metrics.filter((mt) => !mt.core);
+      const soon = n <= 7 && !r.daily;
+      const cls = ['cal-row', soon ? 'cal-soon' : '', r.daily ? 'cal-daily' : '', core.length ? '' : 'more-row'].filter(Boolean).join(' ');
+      const when = r.daily ? `<b>Daily</b><span class="cd">next ${calDate(r.next)}</span>` : `<b>${calDate(r.next)}</b>${countdown(n)}`;
+      const moreChips = more.length ? `<span class="cal-more">${more.map(chip).join('')}</span>` : '';
+      return `
+        <div class="${cls}">
+          <div class="cal-when">${when}</div>
+          <div class="cal-what"><div class="cal-rel">${esc(r.name)}</div><div class="evs">${core.map(chip).join('')}${moreChips}</div></div>
+        </div>`;
+    }).join('');
+    const extra = rows.filter((r) => !r.metrics.some((mt) => mt.core)).length;
+    const upcoming = rows.filter((r) => !r.daily && r.metrics.some((mt) => mt.core) && daysBetween(today, r.next) <= 7).length;
+    const notes = `
+        <div class="cal-row cal-note"><div class="cal-when"><b>FOMC</b><span class="cd">meetings</span></div>
+          <div class="cal-what"><div class="cal-rel">Fed rate decisions: meeting dates are not on any official API</div>
+          <div class="cal-sub">Official calendar: <a class="link" href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">federalreserve.gov ↗</a></div></div></div>
+        <div class="cal-row cal-note"><div class="cal-when"><b>ISM</b><span class="cd">not connected</span></div>
+          <div class="cal-what"><div class="cal-rel">ISM Manufacturing PMI: licensed data, schedule not connected</div></div></div>`;
+    const meta = upcoming ? `<span class="cd cd-soon">${upcoming} coming up this week</span>` : 'Official dates · FRED';
+    const moreBtn = extra ? `<button class="more-btn" data-more>Show ${extra} more release${extra > 1 ? 's' : ''} ▾</button>` : '';
+    return `
+      <section class="panel cal" id="g-${sec.id}-calendar">
+        <header class="panel-head">
+          <h2>Release Calendar<span class="panel-q">When does each indicator update?</span></h2>
+          <span class="panel-meta">${meta}</span>
+        </header>
+        <div class="cal-list">${html}${notes}</div>
+        ${moreBtn}
+        <p class="panel-note">Release dates from the agencies' official schedules via FRED (US Eastern time). Chips show the indicators each release updates; click one to open it.</p>
+      </section>`;
+  }
+
   /* ---------- Section page ---------- */
   function sectionPage(sec, lookup, view) {
     if (sec.layout === 'markets') return marketsPage(sec, lookup, view);
@@ -636,6 +704,7 @@ MUNDO.ui = (function () {
     }
     if (sec.summary) html += kpiStrip(sec.summary, lookup);
     if (sec.id === 'us') html += aiPanel(lookup);
+    if (sec.calendar) html += calendarPanel(sec, lookup);
 
     const panels = sec.groups.map((g) =>
       g.type === 'topics' ? topicsPanel(sec, g) :

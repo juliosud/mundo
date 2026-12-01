@@ -20,7 +20,7 @@
     source: 'FRED · Banco Central do Brasil · Tesouro Nacional',
     errors: files.flatMap((f) => f.errors || []),
   } : null;
-  MUNDO.data = { extra: (ALL.us && ALL.us.extra) || {} };
+  MUNDO.data = { extra: (ALL.us && ALL.us.extra) || {}, calendars: Object.fromEntries(Object.entries(ALL).map(([k, v]) => [k, v.calendar || null])) };
   sections.forEach((s) => s.groups.forEach((g) => g.metrics.forEach((mt) => {
     const d = ALL[s.id] && ALL[s.id].series[mt.id];
     if (!d) return;
@@ -244,8 +244,9 @@
     if (more) {
       const p = more.closest('.panel');
       const open = p.classList.toggle('show-more');
-      const n = p.querySelectorAll('tr.more-row').length;
-      more.textContent = open ? 'Show fewer ▴' : `Show ${n} more indicator${n > 1 ? 's' : ''} ▾`;
+      const n = p.querySelectorAll('.more-row').length;
+      const word = p.classList.contains('cal') ? 'release' : 'indicator';
+      more.textContent = open ? 'Show fewer ▴' : `Show ${n} more ${word}${n > 1 ? 's' : ''} ▾`;
       return;
     }
     const econ = e.target.closest('[data-econ]');

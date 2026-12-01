@@ -290,6 +290,35 @@ if (process.argv.includes('--tesouro-only')) {
   process.exit(0);
 }
 
+/* ---------- Release calendar (FRED: official upcoming release dates) ---------- */
+async function fredGet(pathAndQuery) {
+  const res = await fetch(`https://api.stlouisfed.org/fred/${pathAndQuery}&api_key=${KEY}&file_type=json`);
+  if (!res.ok) throw new Error(`FRED HTTP ${res.status}`);
+  return res.json();
+}
+async function releaseCalendar(sec) {
+  const today = new Date().toISOString().slice(0, 10);
+  const byRelease = new Map();                  // release id → { name, next[] }
+  const out = {};
+  for (const g of sec.groups) for (const mt of g.metrics) {
+    const sid = mt.fred && (mt.fred.id || (mt.fred.range && mt.fred.range[1]));
+    if (!sid) continue;
+    try {
+      const r = (await fredGet(`series/release?series_id=${encodeURIComponent(sid)}`)).releases?.[0];
+      if (!r) continue;
+      if (!byRelease.has(r.id)) {
+        const d = await fredGet(`release/dates?release_id=${r.id}&realtime_start=${today}&include_release_dates_with_no_data=true&sort_order=asc&limit=8`);
+        const next = (d.release_dates || []).map((x) => x.date).filter((x) => x >= today);
+        const span = next.length >= 4 ? (Date.parse(next[3]) - Date.parse(next[0])) / 864e5 : 99;
+        byRelease.set(r.id, { name: r.name, next, daily: span <= 6 });
+      }
+      const rel = byRelease.get(r.id);
+      out[mt.id] = { releaseId: r.id, release: rel.name, next: rel.next, daily: rel.daily };
+    } catch (e) { /* calendar is optional: skip on error */ }
+  }
+  return out;
+}
+
 /* ---------- Previously published data (fallback when a source fails) ---------- */
 // PREVIOUS_DATA_URL = the live site (set in GitHub Actions). Locally, the existing data files are used.
 async function previousData(secId) {
@@ -325,6 +354,9 @@ for (const sec of sections) {
     }
   }
   await Promise.all([worker(), worker(), worker(), worker()]);
+  if (sec.calendar) {
+    try { out.calendar = await releaseCalendar(sec); } catch (e) { out.errors.push(`calendar: ${why(e)}`); }
+  }
 
   // A series that failed today keeps its last published data (with its own, older date) and is flagged.
   const prev = out.errors.length ? await previousData(sec.id) : null;

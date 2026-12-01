@@ -33,6 +33,7 @@ MUNDO.sections = MUNDO.sections || [];
     question: 'What is happening in the economy?',
     summary: ['gdp', 'philly_mfg', 'core_pce', 'unrate', 'nfp', 'ff_target', 'ust10', 's2s10'],
     extras: ['yieldCurve', 'fomc'],
+    calendar: true,                 // upcoming official release dates (FRED release calendar)
     groups: [
       {
         id: 'growth',
