@@ -577,3 +577,27 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   .ktheme[data-n="1"] { min-width: calc(50% - 5px); flex: 1 1 0; }
   .ktiles { grid-template-columns: repeat(min(var(--n), 3), minmax(0, 1fr)); }
 }
+
+/* ---------- Economy US: section questions + "show more" ---------- */
+.ktheme-h { flex-wrap: wrap; row-gap: 2px; }
+.ktheme-q { flex-basis: 100%; padding-left: 23px; font: 400 11px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.panel-q { margin-left: 10px; font: 400 12px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.panel-q::before { content: "· "; }
+tr.more-row { display: none; }
+.panel.show-more tr.more-row { display: table-row; }
+.more-btn { display: block; width: 100%; padding: 7px 12px; text-align: left; font: 600 11.5px var(--sans); color: var(--blue); border-top: 1px solid var(--border); background: var(--panel); }
+.more-btn:hover { background: var(--row-hover); }
+@media (max-width: 760px) {
+  .panel-q { display: block; margin: 2px 0 0; }
+  .panel-q::before { content: ""; }
+  .panel-head { height: auto; padding: 7px 12px; }
+}
+@media (max-width: 760px) {
+  /* KPI tiles on phones: unit on its own line, change above date */
+  .kthemes .kpi { padding: 8px 8px; }
+  .kthemes .kpi-unit { position: static; display: block; margin-top: 1px; font-size: 9.5px; }
+  .kthemes .kpi-label { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kthemes .kpi-value { font-size: 16px; line-height: 1.3; }
+  .kthemes .kpi-value.kpi-range { font-size: 13px; }
+  .kthemes .kpi-foot { flex-direction: column; gap: 1px; font-size: 10px; }
+}

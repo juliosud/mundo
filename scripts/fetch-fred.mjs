@@ -89,6 +89,12 @@ async function bcb(code) {
 // 'pch' = vs. previous observation, 'pc1' = vs. the observation one year earlier (same month)
 function transform(obs, kind) {
   if (!kind) return obs;
+  if (kind === 'ann3') {                       // 3-month change, annualized: ((x / x 3 months earlier)^4 − 1) × 100
+    const out = [];
+    for (let k = 3; k < obs.length; k++) out.push([obs[k][0], (Math.pow(obs[k][1] / obs[k - 3][1], 4) - 1) * 100]);
+    if (!out.length) throw new Error('not enough data for a 3-month annualized rate');
+    return out;
+  }
   if (kind === 'sum12') {                      // rolling 12-month sum (monthly series)
     const out = [];
     for (let k = 11; k < obs.length; k++) out.push([obs[k][0], obs.slice(k - 11, k + 1).reduce((a, p) => a + p[1], 0)]);
@@ -253,7 +259,7 @@ function jobsFor(sec, out) {
         };
       }]);
     } else {
-      jobs.push([mt.id, async () => { out.series[mt.id] = pack(await observations(mt.fred.id, mt.fred.units), mt.freq, mt.fred.scale); }]);
+      jobs.push([mt.id, async () => { out.series[mt.id] = pack(transform(await observations(mt.fred.id, mt.fred.units), mt.fred.transform), mt.freq, mt.fred.scale); }]);
     }
   }
   for (const [key, s] of Object.entries(sec.extraSeries || {})) {

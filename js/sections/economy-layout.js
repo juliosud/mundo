@@ -16,7 +16,7 @@ window.MUNDO = window.MUNDO || {};
 (function () {
   const TONE = {
     us: {
-      gdp: 'up', philly_mfg: 'up', empire_mfg: 'up', philly_svc: 'up', dallas_svc: 'up', retail: 'up', ip: 'up', pce_real: 'up',
+      gdp: 'up', ism_mfg: 'up', core_pce_3m: ['target', 2], philly_mfg: 'up', empire_mfg: 'up', philly_svc: 'up', dallas_svc: 'up', retail: 'up', ip: 'up', pce_real: 'up',
       cpi: ['target', 2], core_cpi: ['target', 2], pce: ['target', 2], core_pce: ['target', 2], be5: ['target', 2], umich1y: 'down',
       nfp: 'up', unrate: 'down', lfpr: 'up', ahe: 'neutral', icsa: 'down', ccsa: 'down', jolts: 'neutral',
       ff_target: 'neutral', effr: 'neutral', ust2: 'neutral', ust5: 'neutral', ust10: 'neutral', ust30: 'neutral',
@@ -36,14 +36,24 @@ window.MUNDO = window.MUNDO || {};
     },
   };
 
-  const THEMES = {
+  // 3. LAYOUT (US): the page sections, in a line of reasoning. `core` indicators are shown;
+  //    `more` appear under "Show more". The top strip shows the core of each section.
+  const LAYOUT = {
     us: [
-      { title: 'Growth', ids: ['gdp', 'philly_mfg'] },
-      { title: 'Labor', ids: ['unrate', 'nfp'] },
-      { title: 'Inflation', ids: ['core_pce', 'cpi'] },
-      { title: 'Policy', ids: ['ff_target', 'ust2'] },
-      { title: 'Markets', ids: ['ust10', 's2s10', 'real10'] },
+      { id: 'growth', title: 'Economic Growth', q: 'How fast is the economy expanding?',
+        core: ['gdp', 'pce_real', 'ism_mfg'], more: ['philly_mfg', 'empire_mfg', 'philly_svc', 'dallas_svc', 'retail', 'ip'] },
+      { id: 'labor', title: 'Labor Market', q: 'Is the economy creating or losing jobs?',
+        core: ['nfp', 'unrate', 'icsa'], more: ['ccsa', 'lfpr', 'ahe', 'jolts'] },
+      { id: 'inflation', title: 'Inflation', q: 'Is purchasing power deteriorating?',
+        core: ['core_pce', 'core_cpi', 'core_pce_3m'], more: ['pce', 'cpi', 'be5', 'umich1y'] },
+      { id: 'policy', title: 'Monetary Policy', q: 'What is the Federal Reserve doing?',
+        core: ['ff_target', 'ust2'], more: ['effr'] },
+      { id: 'conditions', title: 'Financial Conditions', q: 'How expensive and accessible is capital?',
+        core: ['ust10', 'real10', 's2s10'], more: ['ust5', 'ust30', 's3m10'] },
     ],
+  };
+
+  const THEMES = {
     br: [
       { title: 'Growth', ids: ['ibcbr_yoy', 'ibcbr_mom'] },
       { title: 'Labor', ids: ['br_unemp'] },
@@ -62,7 +72,16 @@ window.MUNDO = window.MUNDO || {};
   };
 
   (MUNDO.sections || []).forEach((s) => {
-    if (THEMES[s.id]) s.summary = THEMES[s.id];
+    const layout = LAYOUT[s.id];
+    if (layout) {
+      const byId = {};
+      s.groups.forEach((g) => g.metrics.forEach((mt) => { byId[mt.id] = mt; }));
+      s.groups = layout.map((L) => ({
+        id: L.id, title: L.title, question: L.q,
+        metrics: [...L.core.map((id) => Object.assign(byId[id], { core: true })), ...L.more.map((id) => byId[id])].filter(Boolean),
+      }));
+      s.summary = layout.map((L) => ({ title: L.title, q: L.q, ids: L.core }));
+    } else if (THEMES[s.id]) s.summary = THEMES[s.id];
     const tone = TONE[s.id];
     if (!tone) return;
     s.groups.forEach((g) => g.metrics.forEach((mt) => {

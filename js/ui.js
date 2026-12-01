@@ -242,7 +242,7 @@ MUNDO.ui = (function () {
       const mts = t.ids.map((id) => lookup[id]).filter(Boolean);
       return `
         <div class="ktheme" style="--n:${mts.length}" data-n="${mts.length}">
-          <div class="ktheme-h"><b>${k + 1}</b>${esc(t.title)}</div>
+          <div class="ktheme-h"><b>${k + 1}</b>${esc(t.title)}${t.q ? `<span class="ktheme-q">${esc(t.q)}</span>` : ''}</div>
           <div class="ktiles">${mts.map(kpiTile).join('')}</div>
         </div>`;
     }).join('');
@@ -252,10 +252,10 @@ MUNDO.ui = (function () {
   }
 
   /* ---------- Metric table panel ---------- */
-  function metricRow(mt) {
+  function metricRow(mt, isMore = false) {
     const sub = [mt.source, mt.series].filter(Boolean).map(esc).join(' · ');
     return `
-      <tr data-metric="${esc(mt.id)}">
+      <tr data-metric="${esc(mt.id)}"${isMore ? ' class="more-row"' : ''}>
         <td class="c-name"><div class="m-name">${esc(mt.name)}</div>${sub ? `<div class="m-sub">${sub}</div>` : ''}</td>
         <td class="c-num c-val">${val(mt)}</td>
         <td class="c-num c-prev">${prevVal(mt)}</td>
@@ -268,11 +268,11 @@ MUNDO.ui = (function () {
       </tr>`;
   }
 
-  function panel(sec, g, body, meta) {
+  function panel(sec, g, body, meta, question) {
     return `
       <section class="panel" id="g-${sec.id}-${g.id}">
         <header class="panel-head">
-          <h2>${esc(g.title)}</h2>
+          <h2>${esc(g.title)}${question ? `<span class="panel-q">${esc(question)}</span>` : ''}</h2>
           <span class="panel-meta">${meta || ''}</span>
         </header>
         <div class="panel-body">${body}</div>
@@ -281,6 +281,8 @@ MUNDO.ui = (function () {
 
   function metricTable(sec, g) {
     const live = g.metrics.filter((mt) => mt.value != null).length;
+    const hasCore = g.metrics.some((mt) => mt.core);
+    const extra = hasCore ? g.metrics.filter((mt) => !mt.core).length : 0;
     const body = `
       <div class="hscroll"><table class="mt">
         <thead><tr>
@@ -288,9 +290,10 @@ MUNDO.ui = (function () {
           <th class="c-num">Chg</th><th class="c-trend">Trend</th><th class="c-unit">Unit</th><th class="c-bench">Benchmark</th>
           <th class="c-period">Period</th><th class="c-freq">Freq</th>
         </tr></thead>
-        <tbody>${g.metrics.map(metricRow).join('')}</tbody>
-      </table></div>`;
-    return panel(sec, g, body, `${live}/${g.metrics.length} live`);
+        <tbody>${g.metrics.map((mt) => metricRow(mt, hasCore && !mt.core)).join('')}</tbody>
+      </table></div>
+      ${extra ? `<button class="more-btn" data-more>Show ${extra} more indicator${extra > 1 ? 's' : ''} ▾</button>` : ''}`;
+    return panel(sec, g, body, `${live}/${g.metrics.length} live`, g.question);
   }
 
   function topicsPanel(sec, g) {
@@ -643,7 +646,7 @@ MUNDO.ui = (function () {
       const extra = [];
       if (sec.extras.includes('yieldCurve')) extra.push(yieldCurvePanel(lookup));
       if (sec.extras.includes('fomc')) extra.push(fomcPanel(lookup));
-      const ri = sec.groups.findIndex((g) => g.id === 'rates');
+      const ri = sec.groups.findIndex((g) => g.id === 'conditions' || g.id === 'rates');
       panels.splice(ri >= 0 ? ri + 1 : panels.length, 0, `<div class="panel-pair">${extra.join('')}</div>`);
     }
     html += `<div class="grid ${sec.status === 'active' ? 'grid-2' : 'grid-auto'}">${panels.join('')}</div>`;

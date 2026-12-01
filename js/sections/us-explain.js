@@ -58,6 +58,14 @@ MUNDO.explain = Object.assign(MUNDO.explain || {}, {
     what: 'PCE inflation excluding food and energy. The Fed\'s preferred gauge.',
     read: 'This is the number the Fed actually steers by. Falling toward 2% opens the door to cuts (bullish for bonds and stocks). Stuck above it means rates stay higher for longer.',
   },
+  ism_mfg: {
+    what: 'Monthly survey of US purchasing managers in manufacturing (ISM). The best-known factory indicator.',
+    read: 'Above 50 = manufacturing expanding, below 50 = contracting. Markets react strongly to it. Not connected yet: ISM data is licensed.',
+  },
+  core_pce_3m: {
+    what: 'Core PCE inflation over the last 3 months, expressed as an annual rate.',
+    read: 'Shows the recent trend faster than the 12-month rate. If it runs above the 12-month rate, inflation is re-accelerating; below, it is cooling. The Fed watches it closely.',
+  },
   be5: {
     what: 'The average inflation the bond market is pricing over the next 5 years (nominal yield minus TIPS yield).',
     read: 'Around 2–2.5% = expectations anchored. Rising = markets fear inflation and the Fed may need to stay tight. Falling sharply usually means growth fears. It moves with oil prices.',

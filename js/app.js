@@ -239,6 +239,15 @@
   /* ---------- Events ---------- */
   el.main.addEventListener('click', (e) => {
     // Section 04 controls: region selector and performance tabs (re-render, keep scroll)
+    // "Show N more indicators" under a table
+    const more = e.target.closest('[data-more]');
+    if (more) {
+      const p = more.closest('.panel');
+      const open = p.classList.toggle('show-more');
+      const n = p.querySelectorAll('tr.more-row').length;
+      more.textContent = open ? 'Show fewer ▴' : `Show ${n} more indicator${n > 1 ? 's' : ''} ▾`;
+      return;
+    }
     const econ = e.target.closest('[data-econ]');
     if (econ) { location.hash = `#/economy/${econ.dataset.econ}`; return; }
     const ctl = e.target.closest('[data-region],[data-ptab]');
