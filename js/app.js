@@ -63,7 +63,9 @@
   MUNDO.economyRegions = regions;
 
   let current = regions[0] || sections[0];
-  const render = (sec) => ui.sectionPage(sec, lookupFor(sec));
+  // Performance page: period chosen for the tiles (kept while the app is open)
+  const view = { period: 'd1' };
+  const render = (sec) => ui.sectionPage(sec, lookupFor(sec), view);
 
   /* ---------- Navigation ---------- */
   function renderNav() {
@@ -252,6 +254,14 @@
     }
     const econ = e.target.closest('[data-econ]');
     if (econ) { location.hash = `#/economy/${econ.dataset.econ}`; return; }
+    const per = e.target.closest('[data-period]');
+    if (per) {
+      view.period = per.dataset.period;
+      const y = el.main.scrollTop;
+      el.main.innerHTML = render(current);
+      el.main.scrollTop = y;
+      return;
+    }
     const t = e.target.closest('[data-metric]');
     if (!t || e.target.closest('a[target="_blank"]')) return;
     e.preventDefault();

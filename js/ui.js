@@ -450,18 +450,25 @@ MUNDO.ui = (function () {
       </button>`;
   }
 
-  // Header + the five groups as tiles (latest daily move; monthly series show their 1M move)
-  function marketsPage(sec) {
+  // Header, period selector, then the five groups as tiles.
+  // Tiles show the move over the chosen period (monthly series can't show 1D/1W: they show 1M).
+  // Brazil instruments go last in each group.
+  function marketsPage(sec, period) {
+    const key = PERIODS.some((p) => p[0] === period) ? period : 'd1';
     let html = `
       <div class="sec-head mk-top">
         <div class="sec-title"><span class="sec-num">${sec.num}</span><h1>${esc(sec.title)}</h1></div>
         <div class="mk-kicker">${esc(sec.kicker)}</div>
-      </div>`;
-    html += sec.groups.map((g) => `
+      </div>
+      <div class="mk-controls"><div class="seg seg-sm">${PERIODS.map(([k, label]) => `<button class="seg-btn${k === key ? ' on' : ''}" data-period="${k}">${label}</button>`).join('')}</div></div>`;
+    html += sec.groups.map((g) => {
+      const ordered = [...g.metrics.filter((mt) => mt.country !== 'Brazil'), ...g.metrics.filter((mt) => mt.country === 'Brazil')];
+      return `
       <section class="mk-block" id="g-${sec.id}-${g.id}">
         <div class="mk-head"><h2><span class="mk-num">${esc(g.num)} —</span> ${esc(g.title)}</h2><span class="mk-meta">${esc(g.sub || '')}</span></div>
-        <div class="tiles">${g.metrics.map((mt) => tile(mt, 'd1')).join('')}</div>
-      </section>`).join('');
+        <div class="tiles">${ordered.map((mt) => tile(mt, key)).join('')}</div>
+      </section>`;
+    }).join('');
     return html;
   }
 
@@ -624,8 +631,8 @@ MUNDO.ui = (function () {
   }
 
   /* ---------- Section page ---------- */
-  function sectionPage(sec, lookup) {
-    if (sec.layout === 'markets') return marketsPage(sec);
+  function sectionPage(sec, lookup, view = {}) {
+    if (sec.layout === 'markets') return marketsPage(sec, view.period);
     let html = sectionHeader(sec);
     if (sec.status !== 'active') {
       html += `<div class="notice">Structure only. Metric definitions (source, series, frequency, benchmark) will be added when this section is built out. See README roadmap.</div>`;
