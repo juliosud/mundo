@@ -14,7 +14,7 @@
 | **Phase 2** | Real data for the US section from FRED (28 metrics + 3M bill for the curve) | ✅ Done |
 | **Phase 2b** | Charts: sparklines, history chart in the detail panel, yield curve (now / 1M / 1Y ago) | ✅ Done |
 | **Phase 2c** | **100% FRED rule**: ISM PMIs (licensed, not on FRED) replaced by regional Fed surveys (Philly Fed, Empire State, Dallas Fed). No hand-entered or scraped data | ✅ Done |
-| **Phase 2d** | ISM Manufacturing PMI back on the US page: headline value from ISM's own press releases (personal-use exception to the data rule), history in `data-src/ism.json`, expected release date in the calendar | ✅ Done |
+| **Phase 2d** | ISM Manufacturing and Services PMIs on the US page: headline value from ISM's own press releases (personal-use exception to the data rule), history in `data-src/ism.json`, expected release date in the calendar | ✅ Done |
 | **Phase 3** | Online at https://juliosud.github.io/mundo/ · installable on phone · data refresh twice a day on weekdays (GitHub Actions) | ✅ Done |
 | **Phase 4a** | **04 · Asset Performance** through a Brazilian client lens: A. Global Pulse · B. Brazil Monitor · C. Global Drivers · D. Commodities · E. Volatility & Credit · Movers · Performance. 49 of 73 instruments live (FRED + Banco Central do Brasil + Tesouro Nacional) | ✅ Done |
 | Phase 4b | Market-data provider (official API) for what is still missing: Ibovespa, Brazil CDS, EWZ, DI futures, Russell 2000, Europe & APAC indices (except Nikkei), TSX, IPC, gold, silver, DXY, CNH, MOVE, EMBI, China & India 10Y. Daily (not monthly) foreign yields and commodities | ⏳ Next |
@@ -130,7 +130,7 @@ It should help me answer:
 
 ### 01. UNITED STATES ECONOMY ✅ live (FRED)
 
-**Economic Growth:** Real GDP · ISM Manufacturing PMI (from ISM's press releases) · Philly Fed & Empire State Manufacturing · Philly Fed & Dallas Fed Services · Retail Sales · Industrial Production · Consumer Spending
+**Economic Growth:** Real GDP · ISM Manufacturing & Services PMIs (from ISM's press releases) · Philly Fed & Empire State Manufacturing · Philly Fed & Dallas Fed Services · Retail Sales · Industrial Production · Consumer Spending
 
 **Inflation:** Headline CPI · Core CPI · Headline PCE · Core PCE · Inflation Expectations
 

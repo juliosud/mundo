@@ -670,15 +670,18 @@ MUNDO.ui = (function () {
         metrics: all.filter((mt) => mt.calendar === 'fomc') });
     }
     // ISM: no official calendar API. ISM releases on the first business day of the month, 10:00 ET (expected date).
-    const ismMetrics = all.filter((mt) => mt.ism);
-    if (ismMetrics.length) {
+    //      Manufacturing: 1st business day · Services: 3rd business day.
+    const ISM_DAY = { Manufacturing: [1, 'first'], Services: [3, 'third'] };
+    const nthBiz = (yy, mm, n) => { const d = new Date(Date.UTC(yy, mm - 1, mm === 1 ? 2 : 1));
+      const labor = (x) => mm === 9 && x.getUTCDay() === 1 && x.getUTCDate() <= 7;   // Labor Day
+      for (;;) { if (![0, 6].includes(d.getUTCDay()) && !labor(d) && --n === 0) return d.toISOString().slice(0, 10); d.setUTCDate(d.getUTCDate() + 1); } };
+    for (const mt of all.filter((x) => x.ism && ISM_DAY[x.ism])) {
+      const [n, word] = ISM_DAY[mt.ism];
       const [y, mo] = today.split('-').map(Number);
-      const firstBiz = (yy, mm) => { const d = new Date(Date.UTC(yy, mm - 1, 1)); if (mm === 1) d.setUTCDate(2);
-        while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
-      let next = firstBiz(y, mo);
-      if (next < today) next = mo === 12 ? firstBiz(y + 1, 1) : firstBiz(y, mo + 1);
-      rel.set('ism', { name: 'ISM Report On Business®', next, daily: false, sub: 'Expected date: ISM publishes on the first business day of the month, 10:00 ET',
-        metrics: ismMetrics });
+      let next = nthBiz(y, mo, n);
+      if (next < today) next = mo === 12 ? nthBiz(y + 1, 1, n) : nthBiz(y, mo + 1, n);
+      rel.set('ism-' + mt.ism, { name: `ISM ${mt.ism} PMI® Report On Business®`, next, daily: false,
+        sub: `Expected date: ISM publishes it on the ${word} business day of the month, 10:00 ET`, metrics: [mt] });
     }
     const rows = [...rel.values()].sort((a, b) => (a.daily - b.daily) || a.next.localeCompare(b.next));
     const chip = (mt) => `<button class="ev" data-metric="${esc(mt.id)}"><span>${esc(mt.short || mt.name)}</span></button>`;

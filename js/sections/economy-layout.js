@@ -16,7 +16,7 @@ window.MUNDO = window.MUNDO || {};
 (function () {
   const TONE = {
     us: {
-      gdp: 'up', ism_mfg: 'up', core_pce_3m: ['target', 2], philly_mfg: 'up', empire_mfg: 'up', philly_svc: 'up', dallas_svc: 'up', retail: 'up', ip: 'up', pce_real: 'up',
+      gdp: 'up', ism_mfg: 'up', ism_svc: 'up', core_pce_3m: ['target', 2], philly_mfg: 'up', empire_mfg: 'up', philly_svc: 'up', dallas_svc: 'up', retail: 'up', ip: 'up', pce_real: 'up',
       cpi: ['target', 2], core_cpi: ['target', 2], pce: ['target', 2], core_pce: ['target', 2], be5: ['target', 2], umich1y: 'down',
       nfp: 'up', unrate: 'down', lfpr: 'up', ahe: 'neutral', icsa: 'down', ccsa: 'down', jolts: 'neutral',
       ff_target: 'neutral', effr: 'neutral', ust2: 'neutral', ust5: 'neutral', ust10: 'neutral', ust30: 'neutral',
@@ -41,7 +41,7 @@ window.MUNDO = window.MUNDO || {};
   const LAYOUT = {
     us: [
       { id: 'growth', title: 'Economic Growth', q: 'How fast is the economy expanding?',
-        core: ['gdp', 'pce_real', 'ism_mfg'], more: ['philly_mfg', 'empire_mfg', 'philly_svc', 'dallas_svc', 'retail', 'ip'] },
+        core: ['gdp', 'pce_real', 'ism_mfg', 'ism_svc'], more: ['philly_mfg', 'empire_mfg', 'philly_svc', 'dallas_svc', 'retail', 'ip'] },
       { id: 'labor', title: 'Labor Market', q: 'Is the economy creating or losing jobs?',
         core: ['nfp', 'unrate', 'icsa'], more: ['ccsa', 'lfpr', 'ahe', 'jolts'] },
       { id: 'inflation', title: 'Inflation', q: 'Is purchasing power deteriorating?',

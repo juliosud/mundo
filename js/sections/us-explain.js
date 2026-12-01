@@ -62,6 +62,10 @@ MUNDO.explain = Object.assign(MUNDO.explain || {}, {
     what: 'Monthly survey of US purchasing managers in manufacturing (ISM). The best-known factory indicator.',
     read: 'Above 50 = manufacturing expanding, below 50 = contracting. Markets react strongly to it. Released on the first business day of the month at 10:00 ET, before most other data for that month.',
   },
+  ism_svc: {
+    what: 'Monthly survey of US purchasing managers in services (ISM): business activity, new orders, employment and deliveries.',
+    read: 'Above 50 = services expanding, below 50 = contracting. Services are most of the US economy, so this often says more about growth than the factory PMI. Its prices index is a closely watched early signal for services inflation. Released on the third business day of the month, 10:00 ET.',
+  },
   core_pce_3m: {
     what: 'Core PCE inflation over the last 3 months, expressed as an annual rate.',
     read: 'Shows the recent trend faster than the 12-month rate. If it runs above the 12-month rate, inflation is re-accelerating; below, it is cooling. The Fed watches it closely.',
