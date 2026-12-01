@@ -85,6 +85,47 @@ async function bcb(code) {
   throw new Error('BCB kept refusing (rate limit or server error)');
 }
 
+/* ---------- IBGE SIDRA API (official Brazilian statistics) ---------- */
+// path = table/level/variable/classification, without the period: e.g. 't/5932/n1/all/v/6564/c11255/90707'
+async function sidra(p) {
+  const url = `https://apisidra.ibge.gov.br/values/${p}/p/last%20130`;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (res.status === 429 || res.status >= 500) { await sleep(2000 * attempt); continue; }
+    if (!res.ok) throw new Error(`IBGE HTTP ${res.status}`);
+    const rows = await res.json();
+    const head = rows[0] || {};
+    const dk = Object.keys(head).find((k) => /^D[0-9]N$/.test(k) && /^(Mês|Trimestre|Trimestre Móvel)$/.test(head[k]));
+    if (!dk) throw new Error('IBGE: period column not found');
+    const ck = dk.replace(/N$/, 'C'), quarterly = head[dk] === 'Trimestre';
+    return rows.slice(1).map((r) => {
+      const y = r[ck].slice(0, 4), n = Number(r[ck].slice(4));
+      return [`${y}-${String(quarterly ? n * 3 - 2 : n).padStart(2, '0')}-01`, Number(r.V)];
+    }).filter(([, v]) => Number.isFinite(v)).sort((a, b) => a[0].localeCompare(b[0]));
+  }
+  throw new Error('IBGE kept refusing (rate limit or server error)');
+}
+
+/* ---------- BCB Focus market survey (Olinda Expectativas API, official) ---------- */
+// { ipca12: true } → median IPCA expected over the next 12 months (smoothed)
+// { indicator: 'Selic', yearOffset: 0|1 } → median for the end of this year / next year (constant horizon)
+async function focus(f) {
+  const from = yearsAgo(HISTORY_YEARS);
+  const base = 'https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/';
+  const q = f.ipca12
+    ? `ExpectativasMercadoInflacao12Meses?$top=20000&$filter=Indicador eq 'IPCA' and Suavizada eq 'S' and baseCalculo eq 0 and Data ge '${from}'&$format=json&$select=Data,Mediana`
+    : `ExpectativasMercadoAnuais?$top=20000&$filter=Indicador eq '${f.indicator}' and baseCalculo eq 0 and Data ge '${from}'&$format=json&$select=Data,DataReferencia,Mediana`;
+  const res = await fetch(base + encodeURI(q).replace(/'/g, '%27'), { headers: { Accept: 'application/json' } });
+  if (!res.ok) throw new Error(`BCB Focus HTTP ${res.status}`);
+  const byDate = new Map();
+  for (const r of (await res.json()).value || []) {
+    if (!f.ipca12 && r.DataReferencia !== String(Number(r.Data.slice(0, 4)) + (f.yearOffset || 0))) continue;
+    if (Number.isFinite(r.Mediana)) byDate.set(r.Data, r.Mediana);
+  }
+  if (!byDate.size) throw new Error('BCB Focus: no data');
+  return [...byDate.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+
 // % change on SGS series (SGS has no unit conversions like FRED):
 // 'pch' = vs. previous observation, 'pc1' = vs. the observation one year earlier (same month)
 function transform(obs, kind) {
@@ -100,6 +141,15 @@ function transform(obs, kind) {
     for (let k = 11; k < obs.length; k++) out.push([obs[k][0], obs.slice(k - 11, k + 1).reduce((a, p) => a + p[1], 0)]);
     if (!out.length) throw new Error('not enough data for a 12-month sum');
     return out;
+  }
+  if (kind === 'acc12') {                      // 12-month compounded rate from monthly % changes
+    const out = [];
+    for (let k = 11; k < obs.length; k++) out.push([obs[k][0], (obs.slice(k - 11, k + 1).reduce((a, p) => a * (1 + p[1] / 100), 1) - 1) * 100]);
+    if (!out.length) throw new Error('not enough data for a 12-month rate');
+    return out;
+  }
+  if (kind === 'diff') {                       // change vs. previous observation (e.g. CAGED job stock → net jobs)
+    return obs.slice(1).map(([d, v], k) => [d, v - obs[k][1]]);
   }
   const byDate = new Map(obs);
   const out = [];
@@ -230,6 +280,14 @@ function jobsFor(sec, out) {
         out.series[mt.id] = { ...pack(merged[mt.ism], mt.freq), origin: `ISM Report On Business® press release${live ? '' : ' (saved copy)'}`,
           dataType: 'Headline PMI as first published', series: `ISM ${mt.ism} PMI®`, fredLink: false };
       }]);
+      continue;
+    }
+    if (mt.sidra) {
+      jobs.push([mt.id, async () => { out.series[mt.id] = { ...pack(transform(await sidra(mt.sidra.path), mt.sidra.transform), mt.freq, mt.sidra.scale), origin: 'IBGE (SIDRA API)', fredLink: false }; }]);
+      continue;
+    }
+    if (mt.focus) {
+      jobs.push([mt.id, async () => { out.series[mt.id] = { ...pack(await focus(mt.focus), mt.freq), origin: 'Banco Central do Brasil (Focus survey)', fredLink: false }; }]);
       continue;
     }
     if (mt.bcb) {
@@ -439,6 +497,19 @@ for (const sec of sections) {
     }
   }
   await Promise.all([worker(), worker(), worker(), worker()]);
+  // Calculated series (from series fetched above): ex-ante real rate = (1 + nominal) / (1 + expected inflation) − 1
+  for (const g of sec.groups) for (const mt of g.metrics) {
+    if (!mt.calc) continue;
+    const nom = out.series[mt.calc.nominal], exp = out.series[mt.calc.expected];
+    if (!nom || !exp) { out.errors.push(`${mt.id}: inputs missing`); continue; }
+    const n = nom.history; let k = 0;
+    const obs = [];
+    for (const [d, e] of exp.history) {
+      while (k + 1 < n.length && n[k + 1][0] <= d) k++;
+      if (n[k][0] <= d) obs.push([d, ((1 + n[k][1] / 100) / (1 + e / 100) - 1) * 100]);
+    }
+    try { out.series[mt.id] = { ...pack(obs, mt.freq), origin: mt.calc.origin, fredLink: false }; ok++; } catch (e) { out.errors.push(`${mt.id}: ${why(e)}`); }
+  }
   if (sec.calendar) {
     try { out.calendar = await releaseCalendar(sec); } catch (e) { out.errors.push(`calendar: ${why(e)}`); }
   }

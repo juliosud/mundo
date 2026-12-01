@@ -23,12 +23,15 @@ window.MUNDO = window.MUNDO || {};
       s2s10: 'neutral', s3m10: 'neutral', real10: 'neutral',
     },
     br: {
-      ibcbr_mom: 'up', ibcbr_yoy: 'up',
-      ipca12: ['target', 3], ipca_m: ['target', 0.25], ipca_core: ['target', 0.25],
-      br_unemp: 'down',
-      selic: 'neutral', pre1y: 'neutral', br10: 'neutral', br10real: 'neutral', usdbrl: 'neutral',
-      primary12: 'down',            // NFSP convention: + = deficit, so falling is better
-      gross_debt: 'down',
+      br_gdp: 'up', br_gdp_yoy: 'up', ibcbr_mom: 'up', ibcbr_yoy: 'up', br_services: 'up', br_ip: 'up', br_retail: 'up',
+      br_unemp: 'down', caged: 'up', br_wage: 'neutral', br_employed: 'up',   // real wages: good for households, bad for services inflation
+      ipca12: ['target', 3], ipca_core12: ['target', 3], ipca_serv12: ['target', 3],
+      ipca_m: ['target', 0.25], ipca15: ['target', 0.25], ipca_core: ['target', 0.25],
+      selic: 'neutral', focus_ipca12: ['target', 3], real_rate: 'neutral', selic_eff: 'neutral', focus_selic0: 'neutral', focus_selic1: 'neutral',
+      primary12: 'down', nominal12: 'down',   // NFSP convention: + = deficit, so falling is better
+      gross_debt: 'down', net_debt: 'down',
+      pre1y: 'neutral', br10: 'neutral', br10real: 'neutral', usdbrl: 'neutral', credit_yoy: 'neutral', default_pf: 'down', di_fut: 'neutral',
+      ca_gdp: 'up', br_fdi: 'up', trade12: 'up', br_reserves: 'up',
     },
     eu: {
       ea_gdp: 'up', ea_hicp: ['target', 2], ea_core: ['target', 2], ea_unemp: 'down',
@@ -51,17 +54,25 @@ window.MUNDO = window.MUNDO || {};
       { id: 'conditions', title: 'Financial Conditions', q: 'How expensive and accessible is capital?',
         core: ['ust10', 'real10', 's2s10'], more: ['ust5', 'ust30', 's3m10'] },
     ],
+    br: [
+      { id: 'growth', title: 'Economic Growth', q: 'How fast is the economy expanding?',
+        core: ['br_gdp', 'ibcbr_mom', 'br_services'], more: ['br_gdp_yoy', 'ibcbr_yoy', 'br_ip', 'br_retail'] },
+      { id: 'labor', title: 'Labor Market', q: 'Is the economy creating jobs, and are wages rising?',
+        core: ['br_unemp', 'caged', 'br_wage'], more: ['br_employed'] },
+      { id: 'inflation', title: 'Inflation', q: 'Is inflation converging to the 3% target?',
+        core: ['ipca12', 'ipca_core12', 'ipca_serv12'], more: ['ipca_m', 'ipca15', 'ipca_core'] },
+      { id: 'policy', title: 'Monetary Policy', q: 'What is the Banco Central doing, and what does the market expect?',
+        core: ['selic', 'focus_ipca12', 'real_rate'], more: ['selic_eff', 'focus_selic0', 'focus_selic1'] },
+      { id: 'fiscal', title: 'Fiscal', q: 'Is public debt under control?',
+        core: ['primary12', 'gross_debt'], more: ['nominal12', 'net_debt'] },
+      { id: 'financial', title: 'Financial Conditions', q: 'How expensive is money, and how is the real?',
+        core: ['pre1y', 'br10real', 'usdbrl'], more: ['br10', 'credit_yoy', 'default_pf', 'di_fut'] },
+      { id: 'external', title: 'External Sector', q: 'Can Brazil finance itself abroad?',
+        core: ['ca_gdp', 'br_fdi'], more: ['trade12', 'br_reserves'] },
+    ],
   };
 
   const THEMES = {
-    br: [
-      { title: 'Growth', ids: ['ibcbr_yoy', 'ibcbr_mom'] },
-      { title: 'Labor', ids: ['br_unemp'] },
-      { title: 'Inflation', ids: ['ipca12', 'ipca_core'] },
-      { title: 'Policy', ids: ['selic', 'pre1y'] },
-      { title: 'Markets & FX', ids: ['br10', 'usdbrl'] },
-      { title: 'Fiscal', ids: ['primary12', 'gross_debt'] },
-    ],
     eu: [
       { title: 'Growth', ids: ['ea_gdp'] },
       { title: 'Labor', ids: ['ea_unemp'] },

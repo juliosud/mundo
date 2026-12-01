@@ -21,6 +21,7 @@
 | **Phase 4c** | **01 · Economy** merges the old 01 (US) and 02 (Global) pages, with a **United States / Brazil / Europe** toggle. Brazil: BCB SGS (IBC-Br, IPCA, PNAD, Selic, fiscal) + Tesouro yields. Europe: FRED (GDP, HICP, ECB rate, Bund) + PTAX EUR/USD. Sections renumbered: 02 Capital Flows, 03 Asset Performance, 04 Sentiment, 05 Opportunities, 06 Hedge Funds | ✅ Done |
 | **Phase 4d** | **AI analysis** of the US economy (Claude): headline, cycle, themes (what + why), Fed, conflicting signals, risks, Brazil implications, what to watch. Runs **only when explicitly requested** (~$0.18 per run): GitHub → Actions → Refresh data & deploy → Run workflow → tick "Run the AI analysis", or a commit whose message contains `[run-analysis]`. Every other refresh keeps the published analysis, and the API key is not passed to it | ✅ Done |
 | **Phase 5a** | **02 · Capital Flows** (US ↔ Brazil): FDI and foreign portfolio flows into Brazil (equities, debt, funds; monthly + 12m sums), international reserves (BCB SGS); Fed custody holdings for foreign official accounts, federal debt held by foreigners, money market fund assets (FRED). Not connected yet: BCB FX flow (fluxo cambial), B3 foreign flows, TIC holdings by country, global fund flows (EPFR/IIF, paid) | ✅ Done |
+| **Phase 4e** | **Economy › Brazil rebuilt** in seven sections (Growth · Labor · Inflation · Monetary Policy · Fiscal · Financial Conditions · External), core indicators on top and the rest under "Show more". New official sources: **IBGE SIDRA API** (GDP, industry, retail, services, IPCA-15, PNAD employment and real wages) and **BCB Focus survey** (Olinda Expectativas API: IPCA 12m ahead, year-end Selic). Real policy rate calculated from Selic and Focus IPCA. CAGED, services IPCA, effective Selic, nominal result, net debt, credit, household default, current account, trade balance from BCB SGS. DI futures not connected (B3 licensed; Tesouro ~1Y shown instead) | ✅ Done |
 | Phase 5 | Fill in sections 04, 05, 06. Euro-area unemployment via Eurostat API. AI analysis for Brazil and Europe | ⏳ |
 | Later | SEP / dot plot, alerts, notes per metric, "what changed today" view | 💡 Ideas |
 
@@ -57,7 +58,7 @@ mundo/
 ├── js/
 │   ├── sections/us.js      01 · US Economy: metric registry (metadata + FRED settings)
 │   ├── sections/us-explain.js  Plain-language "What it is / How to read it" per metric
-│   ├── sections/br.js      01 · Economy › Brazil (BCB SGS + Tesouro)
+│   ├── sections/br.js      01 · Economy › Brazil (BCB SGS + Focus, IBGE SIDRA, Tesouro)
 │   ├── sections/eu.js      01 · Economy › Europe (FRED + PTAX)
 │   ├── sections/economy-layout.js  Economy colors (good/bad per indicator) and themed top strip
 │   ├── sections/flows.js   02 · Capital Flows (BCB balance of payments + FRED)

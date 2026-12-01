@@ -17,7 +17,7 @@
   const files = Object.values(ALL);
   const DATA = files.length ? {
     generatedAt: files.map((f) => f.generatedAt).sort().pop(),
-    source: 'FRED · Banco Central do Brasil · Tesouro Nacional',
+    source: 'FRED · Banco Central do Brasil · IBGE · Tesouro Nacional',
     errors: files.flatMap((f) => f.errors || []),
   } : null;
   MUNDO.data = { extra: (ALL.us && ALL.us.extra) || {}, calendars: Object.fromEntries(Object.entries(ALL).map(([k, v]) => [k, v.calendar || null])),
@@ -88,7 +88,7 @@
         </a>
         ${sub(s)}
       `).join('')}
-      <div class="nav-foot">${DATA ? 'Live: 01 Economy (US · Brazil · Europe) · 02 Flows · 03 Assets<br><span class="muted">FRED · BCB · Tesouro · end of day</span>' : 'No data loaded<br><span class="muted">Run npm run fetch</span>'}</div>`;
+      <div class="nav-foot">${DATA ? 'Live: 01 Economy (US · Brazil · Europe) · 02 Flows · 03 Assets<br><span class="muted">FRED · BCB · IBGE · Tesouro · end of day</span>' : 'No data loaded<br><span class="muted">Run npm run fetch</span>'}</div>`;
 
     el.tabbar.innerHTML = navSections.map((s) => `
       <a class="tab ${s === active ? 'active' : ''}" href="${s === ECON ? '#/economy' : '#/' + s.id}">
