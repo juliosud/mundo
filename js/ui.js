@@ -433,7 +433,8 @@ MUNDO.ui = (function () {
         <button class="tile na" data-metric="${esc(mt.id)}">
           <div class="t-top"><span class="t-name">${esc(mt.short || mt.name)}</span></div>
           <div class="t-mid"><span class="t-val">—</span></div>
-          <div class="t-na">${NOT_CONNECTED}<span>${esc(mt.source)} data is licensed</span></div>
+          ${tileChart(mt)}
+          <div class="t-foot"><span>&nbsp;</span></div>
         </button>`;
     }
     const mv = tileMove(mt, key), u = unitByKind(mt.kind);
@@ -442,11 +443,11 @@ MUNDO.ui = (function () {
     const absTxt = mv ? `${mv.abs > 0 ? '+' : ''}${fmt(mv.abs, dp(mt))}` : '—';
     const when = isMonthly(mt) ? `${mt.period} avg` : shortDay(mt.asOf);
     return `
-      <button class="tile ${dir}${mt.stale ? ' stale' : ''}" style="--a:${a.toFixed(2)}" data-metric="${esc(mt.id)}" title="${esc(mt.name)} · ${esc(mt.dataType || '')}">
+      <button class="tile ${dir}${mt.stale ? ' stale' : ''}" style="--a:${a.toFixed(2)}" data-metric="${esc(mt.id)}" title="${esc(mt.name)}">
         <div class="t-top"><span class="t-name">${esc(mt.short || mt.name)}</span><span class="t-abs">${absTxt}</span></div>
         <div class="t-mid"><span class="t-val">${mval(mt)}</span><span class="t-pct">${mv ? fmtChg(mv.x, u) : '—'}</span></div>
         ${tileChart(mt)}
-        <div class="t-foot"><span>${esc(when)}${mt.stale ? ' · stale' : ''}</span><span>${mv ? mv.lbl + (mv.fallback ? ' (monthly)' : '') : ''}</span></div>
+        <div class="t-foot"><span>${esc(when)}</span></div>
       </button>`;
   }
 
@@ -462,14 +463,13 @@ MUNDO.ui = (function () {
   function overTime(g, rows) {
     const body = rows.map((mt) => {
       const name = `<td class="ot-n"><b>${esc(mt.short || mt.name)}</b><span>${esc(mt.tag || '')}</span></td>`;
-      if (mt.value == null) return `<tr class="na" data-metric="${esc(mt.id)}">${name}<td class="ot-na" colspan="${OT_COLS.length}">Not connected · licensed data</td></tr>`;
+      if (mt.value == null) return `<tr class="na" data-metric="${esc(mt.id)}">${name}${OT_COLS.map(() => `<td class="ot-c">${ND}</td>`).join('')}</tr>`;
       const p = mt.perf || {}, u = unitByKind(mt.kind);
       return `<tr data-metric="${esc(mt.id)}">${name}${OT_COLS.map(([k]) => otCell(p[k], u, k)).join('')}</tr>`;
     }).join('');
-    const note = rows.some((mt) => isMonthly(mt) && mt.value != null) ? '<p class="ot-note">Copper, soybeans and iron ore are monthly averages: no 1D or 1W change.</p>' : '';
     return `<div class="ot-wrap"><table class="ot">
       <thead><tr><th class="ot-n">Benchmark</th>${OT_COLS.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead>
-      <tbody>${body}</tbody></table></div>${note}`;
+      <tbody>${body}</tbody></table></div>`;
   }
 
   // Header, view switch (Snapshot tiles / Over time tables), period selector (tiles only),
@@ -477,15 +477,15 @@ MUNDO.ui = (function () {
   function marketsPage(sec, view) {
     const key = PERIODS.some((p) => p[0] === view.period) ? view.period : 'd1';
     const mode = view.mode === 'time' ? 'time' : 'snap';
-    const seg = (attr, cur, items) => items.map(([k, label]) => `<button class="seg-btn${k === cur ? ' on' : ''}" data-${attr}="${k}">${label}</button>`).join('');
+    const btns = (cls, attr, cur, items) => items.map(([k, label]) => `<button class="${cls}${k === cur ? ' on' : ''}" data-${attr}="${k}">${label}</button>`).join('');
     let html = `
       <div class="sec-head mk-top">
         <div class="sec-title"><span class="sec-num">${sec.num}</span><h1>${esc(sec.title)}</h1></div>
         <div class="mk-kicker">${esc(sec.kicker)}</div>
       </div>
-      <div class="mk-controls">
-        <div class="seg seg-sm">${seg('mode', mode, [['snap', 'Snapshot'], ['time', 'Over time']])}</div>
-        ${mode === 'snap' ? `<div class="seg seg-sm">${seg('period', key, PERIODS)}</div>` : ''}
+      <div class="mk-bar">
+        <div class="mk-tabs">${btns('mk-tab', 'mode', mode, [['snap', 'Snapshot'], ['time', 'Over time']])}</div>
+        ${mode === 'snap' ? `<div class="mk-pers">${btns('mk-per', 'period', key, PERIODS)}</div>` : ''}
       </div>`;
     html += sec.groups.map((g) => {
       const ordered = [...g.metrics.filter((mt) => mt.country !== 'Brazil'), ...g.metrics.filter((mt) => mt.country === 'Brazil')];
