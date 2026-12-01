@@ -129,6 +129,8 @@ function loadInput(id) {
 const Evidence = z.array(z.string()).describe('ids of metrics from the data that support this point (may be empty for news-based points)');
 const Analysis = z.object({
   headline: z.string().describe('One sentence, max 20 words, plain English: the single most important thing right now.'),
+  digest: z.array(z.string().describe('Max 18 words, plain English, with the key number or date.'))
+    .describe('The daily digest, read in 10 seconds. Exactly 3 lines: (1) the big picture today, (2) what happens next and when, (3) what it means for Brazilian institutional clients.'),
   regime: z.object({
     label: z.string().describe('2-5 words describing the state of the economy, e.g. "Slowing, inflation sticky".'),
     tone: z.enum(['positive', 'negative', 'mixed']),
