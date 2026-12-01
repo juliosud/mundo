@@ -648,6 +648,7 @@ MUNDO.ui = (function () {
     const all = sec.groups.flatMap((g) => g.metrics);
     const rel = new Map();                       // release → { name, next, daily, metrics }
     for (const mt of all) {
+      if (mt.calendar === 'fomc') continue;      // policy rate: changes only on FOMC decision days (row below)
       const c = cal[mt.id];
       if (!c) continue;
       const next = (c.next || []).find((d) => d >= today);
@@ -657,6 +658,16 @@ MUNDO.ui = (function () {
       const r = rel.get(key);
       if (next < r.next) r.next = next;
       r.metrics.push(mt);
+    }
+    // FOMC decisions: dates from the Federal Reserve Board's own calendar feed
+    const fomc = MUNDO.data && MUNDO.data.fomc && MUNDO.data.fomc[sec.id];
+    const nextMtg = fomc && (fomc.next || []).find((d) => d.date >= today);
+    if (nextMtg) {
+      const mins = (fomc.minutes || []).find((d) => d.date > nextMtg.date);
+      const subParts = [nextMtg.note.replace(/s*Press Conferences*/i, '').trim(), nextMtg.time ? `statement ${nextMtg.time} ET` : '',
+        /Press Conference/i.test(nextMtg.note) ? 'press conference after' : '', mins ? `minutes ${calDate(mins.date)}` : ''].filter(Boolean);
+      rel.set('fomc', { name: 'FOMC rate decision', next: nextMtg.date, daily: false, fomc: true, sub: subParts.join(' · '),
+        metrics: all.filter((mt) => mt.calendar === 'fomc') });
     }
     const rows = [...rel.values()].sort((a, b) => (a.daily - b.daily) || a.next.localeCompare(b.next));
     const chip = (mt) => `<button class="ev" data-metric="${esc(mt.id)}"><span>${esc(mt.short || mt.name)}</span></button>`;
@@ -670,15 +681,15 @@ MUNDO.ui = (function () {
       return `
         <div class="${cls}">
           <div class="cal-when">${when}</div>
-          <div class="cal-what"><div class="cal-rel">${esc(r.name)}</div><div class="evs">${core.map(chip).join('')}${moreChips}</div></div>
+          <div class="cal-what"><div class="cal-rel">${esc(r.name)}</div>${r.sub ? `<div class="cal-sub">${esc(r.sub)}</div>` : ''}<div class="evs">${core.map(chip).join('')}${moreChips}</div></div>
         </div>`;
     }).join('');
     const extra = rows.filter((r) => !r.metrics.some((mt) => mt.core)).length;
     const upcoming = rows.filter((r) => !r.daily && r.metrics.some((mt) => mt.core) && daysBetween(today, r.next) <= 7).length;
-    const notes = `
-        <div class="cal-row cal-note"><div class="cal-when"><b>FOMC</b><span class="cd">meetings</span></div>
-          <div class="cal-what"><div class="cal-rel">Fed rate decisions: meeting dates are not on any official API</div>
-          <div class="cal-sub">Official calendar: <a class="link" href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">federalreserve.gov ↗</a></div></div></div>
+    const notes = (sec.fomc && !nextMtg ? `
+        <div class="cal-row cal-note"><div class="cal-when"><b>FOMC</b><span class="cd">next date pending</span></div>
+          <div class="cal-what"><div class="cal-rel">Next FOMC meeting not yet on the Fed's published calendar</div>
+          <div class="cal-sub">Official calendar: <a class="link" href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">federalreserve.gov ↗</a></div></div></div>` : '') + `
         <div class="cal-row cal-note"><div class="cal-when"><b>ISM</b><span class="cd">not connected</span></div>
           <div class="cal-what"><div class="cal-rel">ISM Manufacturing PMI: licensed data, schedule not connected</div></div></div>`;
     const meta = upcoming ? `<span class="cd cd-soon">${upcoming} coming up this week</span>` : 'Official dates · FRED';
@@ -691,7 +702,7 @@ MUNDO.ui = (function () {
         </header>
         <div class="cal-list">${html}${notes}</div>
         ${moreBtn}
-        <p class="panel-note">Release dates from the agencies' official schedules via FRED (US Eastern time). Chips show the indicators each release updates; click one to open it.</p>
+        <p class="panel-note">Release dates from the agencies' official schedules via FRED; FOMC dates from the Federal Reserve Board's calendar (US Eastern time). Chips show the indicators each release updates; click one to open it.</p>
       </section>`;
   }
 

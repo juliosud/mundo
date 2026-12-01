@@ -319,6 +319,30 @@ async function releaseCalendar(sec) {
   return out;
 }
 
+/* ---------- FOMC meetings (Federal Reserve Board's official calendar feed) ---------- */
+// federalreserve.gov/json/calendar.json lists every FOMC decision day (type "FOMC", title "FOMC Meeting")
+// and minutes release. Dates are the Fed's own; nothing is assumed about future meetings.
+async function fomcCalendar() {
+  const res = await fetch('https://www.federalreserve.gov/json/calendar.json', { headers: { 'User-Agent': 'Mozilla/5.0 (MUNDO dashboard)' } });
+  if (!res.ok) throw new Error(`Fed calendar HTTP ${res.status}`);
+  const events = JSON.parse((await res.text()).replace(/^﻿/, '')).events || [];
+  const clean = (s) => String(s || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#10;/g, ' ')
+    .replace(/&amp;/g, '&').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  const pick = (re) => events
+    .filter((e) => e.type === 'FOMC' && re.test(e.title || '') && /^\d{4}-\d{2}$/.test(e.month || '') && /\d/.test(e.days || ''))
+    .map((e) => ({ date: `${e.month}-${String(e.days.match(/\d+/g).pop()).padStart(2, '0')}`, note: clean(e.description), time: e.time || '' }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const decisions = pick(/FOMC Meeting/i), minutes = pick(/FOMC Minutes/i);
+  if (!decisions.length) throw new Error('no FOMC meetings in Fed calendar');
+  const today = new Date().toISOString().slice(0, 10);
+  return {
+    source: 'Federal Reserve Board calendar',
+    last: decisions.filter((d) => d.date < today).pop() || null,
+    next: decisions.filter((d) => d.date >= today),
+    minutes: minutes.filter((d) => d.date >= today),
+  };
+}
+
 /* ---------- Previously published data (fallback when a source fails) ---------- */
 // PREVIOUS_DATA_URL = the live site (set in GitHub Actions). Locally, the existing data files are used.
 async function previousData(secId) {
@@ -356,6 +380,10 @@ for (const sec of sections) {
   await Promise.all([worker(), worker(), worker(), worker()]);
   if (sec.calendar) {
     try { out.calendar = await releaseCalendar(sec); } catch (e) { out.errors.push(`calendar: ${why(e)}`); }
+  }
+  if (sec.fomc) {
+    try { out.fomc = await fomcCalendar(); }
+    catch (e) { out.errors.push(`fomc: ${why(e)}`); const p = await previousData(sec.id); if (p && p.fomc) out.fomc = p.fomc; }
   }
 
   // A series that failed today keeps its last published data (with its own, older date) and is flagged.

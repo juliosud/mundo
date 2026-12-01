@@ -204,7 +204,7 @@ Build the visual structure and organisation. It should work as a **structured fi
 ## Open questions / ideas backlog
 - Data providers for sections 02–07: FRED has some (ECB rate, Bund, USD/JPY, USD/BRL, VIX, credit spreads). Others need more sources.
 - Should the 2s10s and 3m10y spreads show in bp (they are % points on FRED)?
-- Add an FOMC calendar with dates and decisions, plus the dot plot / SEP.
+- FOMC decision dates in the release calendar come from the Federal Reserve Board's official calendar feed (federalreserve.gov/json/calendar.json). Still to add: decision history and the dot plot / SEP.
 - Add a per-metric notes field for my own commentary.
 - Add a "what changed today" view across all sections.
 
