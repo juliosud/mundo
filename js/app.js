@@ -63,9 +63,7 @@
   MUNDO.economyRegions = regions;
 
   let current = regions[0] || sections[0];
-  // Section 04 view state: selected region and performance tab
-  const view = { region: 'americas', ptab: 'brazil' };
-  const render = (sec) => ui.sectionPage(sec, lookupFor(sec), view);
+  const render = (sec) => ui.sectionPage(sec, lookupFor(sec));
 
   /* ---------- Navigation ---------- */
   function renderNav() {
@@ -122,18 +120,13 @@
     }
     const changed = sec !== current || !el.main.innerHTML;
     current = sec;
-    // Section 04: sidebar links pick the performance tab
-    if (sec.layout === 'markets' && gid && sec.groups.some((g) => g.id === gid) && view.ptab !== gid) {
-      view.ptab = gid;
-      if (!changed) el.main.innerHTML = render(sec);
-    }
     if (changed) {
       el.main.innerHTML = render(sec);
       renderNav();
       document.title = `MUNDO · ${sec.title}`;
     }
     closeSidebar();
-    const target = gid && (document.getElementById(`g-${sec.id}-${gid}`) || (sec.layout === 'markets' && document.getElementById('perf')));
+    const target = gid && (document.getElementById(`g-${sec.id}-${gid}`));
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     else if (changed) el.main.scrollTo(0, 0);
   }
@@ -239,7 +232,6 @@
 
   /* ---------- Events ---------- */
   el.main.addEventListener('click', (e) => {
-    // Section 04 controls: region selector and performance tabs (re-render, keep scroll)
     // "Show N more indicators" under a table
     const kmore = e.target.closest('[data-kmore]');
     if (kmore) {
@@ -260,15 +252,6 @@
     }
     const econ = e.target.closest('[data-econ]');
     if (econ) { location.hash = `#/economy/${econ.dataset.econ}`; return; }
-    const ctl = e.target.closest('[data-region],[data-ptab]');
-    if (ctl) {
-      if (ctl.dataset.region) view.region = ctl.dataset.region;
-      if (ctl.dataset.ptab) view.ptab = ctl.dataset.ptab;
-      const y = el.main.scrollTop;
-      el.main.innerHTML = render(current);
-      el.main.scrollTop = y;
-      return;
-    }
     const t = e.target.closest('[data-metric]');
     if (!t || e.target.closest('a[target="_blank"]')) return;
     e.preventDefault();
