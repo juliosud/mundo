@@ -575,7 +575,12 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 @media (max-width: 760px) {
   .ktheme { min-width: 100%; }
   .ktheme[data-n="1"] { min-width: calc(50% - 5px); flex: 1 1 0; }
-  .ktiles { grid-template-columns: repeat(min(var(--n), 3), minmax(0, 1fr)); }
+  .ktiles { grid-template-columns: repeat(min(var(--n), 4), minmax(0, 1fr)); }
+  /* 4 tiles in one row on phones: tighter padding and type so nothing wraps */
+  .ktheme[data-n="4"] .kpi { padding: 7px 5px; }
+  .ktheme[data-n="4"] .kpi-label { font-size: 9.5px; letter-spacing: .02em; }
+  .ktheme[data-n="4"] .kpi-value { font-size: 14.5px; }
+  .ktheme[data-n="4"] .kpi-unit, .ktheme[data-n="4"] .kpi-foot { font-size: 9.5px; }
 }
 
 /* ---------- Economy US: section questions + "show more" ---------- */
