@@ -4,6 +4,7 @@
 # The Tesouro Nacional open-data site blocks GitHub's servers, so this PC
 # downloads the official Tesouro Direto rates, writes data-src/tesouro.json,
 # and pushes it. The push triggers the GitHub publish, which uses that file.
+# The same run also updates the ISM PMI history (data-src/ism.json).
 #
 # Run by the Windows scheduled task "MUNDO - Tesouro yields refresh"
 # (weekdays 12:00 and 19:00). Safe to run by hand at any time.
@@ -26,11 +27,11 @@ $out = & node scripts/fetch-fred.mjs --tesouro-only 2>&1
 $out | ForEach-Object { Write-Log "    $_" }
 if ($LASTEXITCODE -ne 0) { Write-Log 'FAILED: Tesouro download (site unreachable?). Nothing pushed.'; exit 1 }
 
-# 2. Commit only that file, if it changed
-& git add data-src/tesouro.json 2>&1 | Out-Null
-& git diff --cached --quiet -- data-src/tesouro.json
+# 2. Commit only those files, if they changed
+& git add data-src/tesouro.json data-src/ism.json 2>&1 | Out-Null
+& git diff --cached --quiet -- data-src/tesouro.json data-src/ism.json
 if ($LASTEXITCODE -eq 0) { Write-Log 'No new Tesouro data since the last push.'; exit 0 }
-& git commit -q -m 'data: Tesouro Direto yields (PC refresh)' -- data-src/tesouro.json 2>&1 | ForEach-Object { Write-Log "    $_" }
+& git commit -q -m 'data: Tesouro Direto yields + ISM history (PC refresh)' -- data-src/tesouro.json data-src/ism.json 2>&1 | ForEach-Object { Write-Log "    $_" }
 
 # 3. Push (rebase first in case the repo moved on)
 & git pull -q --rebase --autostash 2>&1 | ForEach-Object { Write-Log "    $_" }

@@ -14,6 +14,7 @@
 | **Phase 2** | Real data for the US section from FRED (28 metrics + 3M bill for the curve) | ✅ Done |
 | **Phase 2b** | Charts: sparklines, history chart in the detail panel, yield curve (now / 1M / 1Y ago) | ✅ Done |
 | **Phase 2c** | **100% FRED rule**: ISM PMIs (licensed, not on FRED) replaced by regional Fed surveys (Philly Fed, Empire State, Dallas Fed). No hand-entered or scraped data | ✅ Done |
+| **Phase 2d** | ISM Manufacturing PMI back on the US page: headline value from ISM's own press releases (personal-use exception to the data rule), history in `data-src/ism.json`, expected release date in the calendar | ✅ Done |
 | **Phase 3** | Online at https://juliosud.github.io/mundo/ · installable on phone · data refresh twice a day on weekdays (GitHub Actions) | ✅ Done |
 | **Phase 4a** | **04 · Asset Performance** through a Brazilian client lens: A. Global Pulse · B. Brazil Monitor · C. Global Drivers · D. Commodities · E. Volatility & Credit · Movers · Performance. 49 of 73 instruments live (FRED + Banco Central do Brasil + Tesouro Nacional) | ✅ Done |
 | Phase 4b | Market-data provider (official API) for what is still missing: Ibovespa, Brazil CDS, EWZ, DI futures, Russell 2000, Europe & APAC indices (except Nikkei), TSX, IPC, gold, silver, DXY, CNH, MOVE, EMBI, China & India 10Y. Daily (not monthly) foreign yields and commodities | ⏳ Next |
@@ -82,7 +83,7 @@ js/sections/us.js (what to fetch) ──► scripts/fetch-fred.mjs ──► FRE
 - The **registry** (`js/sections/us.js`) is the single source of truth. Both the browser and the fetch script read it. To add a FRED metric, add a record with a `fred` setting and run `npm run fetch`.
 - FRED does the conversions itself. Each metric chooses one with `units`: `lin` = value as published, `pc1` = % change vs. a year ago (CPI, PCE, wages), `pch` = % change vs. last period (retail sales, IP), `chg` = change in level (payrolls).
 - History kept: 10 years for every series (data/us.js ≈ 620 KB). The detail panel chart has a 3M · 6M · 1Y · 2Y · 5Y · 10Y toggle (default 1Y) and a hover readout. Table sparklines show 1Y (daily), 2Y (weekly), 3Y (monthly) or 5Y (quarterly).
-- ISM PMIs are licensed and not on FRED. Scraping them would break the data rule, so the US page uses the regional Fed surveys instead (they come out before ISM each month). Their line is 0, not 50.
+- **Exception (personal use, decided by the owner):** the ISM Manufacturing PMI is licensed and on no API. Its headline value is read from ISM's own monthly press release titles on PR Newswire (`scripts/fetch-fred.mjs`, `ismScrape`), with sanity checks. History is kept in `data-src/ism.json` (committed, grows every run on the PC; fallback when the site is unreachable). Values are as first published. Everything else stays on official APIs / open-data files.
 
 ### Metric record
 ```js
@@ -129,7 +130,7 @@ It should help me answer:
 
 ### 01. UNITED STATES ECONOMY ✅ live (FRED)
 
-**Economic Growth:** Real GDP · Philly Fed & Empire State Manufacturing · Philly Fed & Dallas Fed Services (in place of ISM, which is not on FRED) · Retail Sales · Industrial Production · Consumer Spending
+**Economic Growth:** Real GDP · ISM Manufacturing PMI (from ISM's press releases) · Philly Fed & Empire State Manufacturing · Philly Fed & Dallas Fed Services · Retail Sales · Industrial Production · Consumer Spending
 
 **Inflation:** Headline CPI · Core CPI · Headline PCE · Core PCE · Inflation Expectations
 

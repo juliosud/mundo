@@ -60,7 +60,7 @@ MUNDO.explain = Object.assign(MUNDO.explain || {}, {
   },
   ism_mfg: {
     what: 'Monthly survey of US purchasing managers in manufacturing (ISM). The best-known factory indicator.',
-    read: 'Above 50 = manufacturing expanding, below 50 = contracting. Markets react strongly to it. Not connected yet: ISM data is licensed.',
+    read: 'Above 50 = manufacturing expanding, below 50 = contracting. Markets react strongly to it. Released on the first business day of the month at 10:00 ET, before most other data for that month.',
   },
   core_pce_3m: {
     what: 'Core PCE inflation over the last 3 months, expressed as an annual rate.',

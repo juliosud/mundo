@@ -189,6 +189,8 @@ async function tesouro(type, years) {
   return { obs: pts.map((p) => [p.date, p.rate]), bond: `${type}, maturity ${ddmmyyyy(last.maturity)} (${last.t.toFixed(1)}y)` };
 }
 
+// Readable network error: Node's fetch hides the real reason in e.cause
+const why = (e) => `${e.message || e}${e.cause ? ` (${e.cause.code || e.cause.message || e.cause})` : ''}`;
 const round = (v) => Math.round(v * 10000) / 10000;
 
 function pack(obs, freq, scale = 1) {
@@ -218,6 +220,15 @@ function jobsFor(sec, out) {
           if (!mt.fred) throw e;                                     // fall back to FRED (weekly) if PTAX is unavailable
           out.series[mt.id] = { ...pack(await observations(mt.fred.id), mt.freq), origin: `FRED (fallback: ${why(e)})` };
         }
+      }]);
+      continue;
+    }
+    if (mt.ism) {
+      jobs.push([mt.id, async () => {
+        const { merged, live } = await ismData();
+        if (!merged[mt.ism].length) throw new Error('ISM: no data (site not reachable and no data-src/ism.json)');
+        out.series[mt.id] = { ...pack(merged[mt.ism], mt.freq), origin: `ISM Report On Business® press release${live ? '' : ' (saved copy)'}`,
+          dataType: 'Headline PMI as first published', series: `ISM ${mt.ism} PMI®`, fredLink: false };
       }]);
       continue;
     }
@@ -268,6 +279,55 @@ function jobsFor(sec, out) {
   return jobs;
 }
 
+/* ---------- ISM PMI (ISM's own press releases, distributed via PR Newswire) ---------- */
+// ISM licenses its data and it is not on any API. For personal use, the headline value is read from
+// ISM's release titles ("Manufacturing PMI® at 55.5%; October 2026 ISM® Manufacturing PMI® Report").
+// The listing only reaches back ~16 months, so values are kept in data-src/ism.json (committed),
+// which grows with every run on the PC and is the fallback when the site is not reachable.
+const ISM_SNAPSHOT = path.join(root, 'data-src/ism.json');
+const ISM_LIST = 'https://www.prnewswire.com/news/institute-for-supply-management/';
+const MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const readIsmSnapshot = () => { try { return JSON.parse(fs.readFileSync(ISM_SNAPSHOT, 'utf8')); } catch { return { series: {} }; } };
+async function ismScrape() {
+  const found = { Manufacturing: new Map(), Services: new Map() };
+  const re = /(Manufacturing|Services) PMI(?:®|&reg;|&#174;)? at (\d{2}(?:\.\d)?)%;\s*([A-Za-z]+) (\d{4})/g;
+  for (let page = 1; page <= 3; page++) {
+    const res = await fetch(`${ISM_LIST}?page=${page}&pagesize=25`, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36' } });
+    if (!res.ok) throw new Error(`PR Newswire HTTP ${res.status}`);
+    const html = await res.text();
+    let n = 0;
+    for (const m of html.matchAll(re)) {
+      const mi = MONTH_NAMES.indexOf(m[3].toLowerCase()), v = Number(m[2]);
+      if (mi < 0 || !(v >= 25 && v <= 75)) continue;                  // sanity: real PMI readings sit well inside this
+      found[m[1]].set(`${m[4]}-${String(mi + 1).padStart(2, '0')}-01`, v); n++;
+    }
+    if (!n) break;                                                     // past the end of the listing
+  }
+  if (!found.Manufacturing.size) throw new Error('ISM: no PMI headlines found (page layout changed?)');
+  return found;
+}
+let ismCache = null;
+// Merge scraped readings into the saved history (newer publication wins) and return { Manufacturing: obs[], ... }.
+async function ismData() {
+  if (!ismCache) ismCache = (async () => {
+    const snap = readIsmSnapshot();
+    const merged = {};
+    let scraped = null, err = null;
+    try { scraped = await ismScrape(); } catch (e) { err = e; }
+    for (const kind of ['Manufacturing', 'Services']) {
+      const m = new Map(snap.series[kind] || []);
+      if (scraped) for (const [d, v] of scraped[kind]) m.set(d, v);
+      merged[kind] = [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    }
+    if (scraped) {
+      fs.mkdirSync(path.dirname(ISM_SNAPSHOT), { recursive: true });
+      fs.writeFileSync(ISM_SNAPSHOT, JSON.stringify({ source: 'ISM Report On Business® press releases (PR Newswire)', series: merged }).replace(/\],\[/g, '],\n[') + '\n');
+    } else console.warn(`  ! ISM site not reachable (${why(err)}): using data-src/ism.json`);
+    return { merged, live: !!scraped };
+  })();
+  return ismCache;
+}
+
 /* ---------- Tesouro snapshot (written on the PC, read by GitHub) ---------- */
 const TESOURO_SNAPSHOT = path.join(root, 'data-src/tesouro.json');
 async function tesouroSeries(mt) {
@@ -287,6 +347,9 @@ if (process.argv.includes('--tesouro-only')) {
   fs.writeFileSync(TESOURO_SNAPSHOT, JSON.stringify(snap).replace(/\],\[/g, '],\n[') + '\n');
   for (const [id, s] of Object.entries(series)) console.log(`  ${id.padEnd(10)} ${String(s.value).padStart(8)}   ${s.period}   ${s.bond}`);
   console.log(`✓ Tesouro snapshot → data-src/tesouro.json`);
+  // Same PC run also refreshes the ISM history (data-src/ism.json); optional, never fails the Tesouro refresh.
+  try { const { merged, live } = await ismData(); const last = merged.Manufacturing.at(-1); console.log(`${live ? '✓' : '!'} ISM history → data-src/ism.json (latest ${last ? last.join(' = ') : 'none'})`); }
+  catch (e) { console.log(`! ISM refresh skipped: ${why(e)}`); }
   process.exit(0);
 }
 
@@ -361,8 +424,6 @@ async function previousData(secId) {
     return (c.MUNDO_DATA && c.MUNDO_DATA[secId]) || null;
   } catch { return null; }
 }
-// Readable network error: Node's fetch hides the real reason in e.cause
-const why = (e) => `${e.message || e}${e.cause ? ` (${e.cause.code || e.cause.message || e.cause})` : ''}`;
 
 /* ---------- Run ---------- */
 let anyFailed = false;

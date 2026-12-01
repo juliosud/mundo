@@ -669,6 +669,17 @@ MUNDO.ui = (function () {
       rel.set('fomc', { name: 'FOMC rate decision', next: nextMtg.date, daily: false, fomc: true, sub: subParts.join(' · '),
         metrics: all.filter((mt) => mt.calendar === 'fomc') });
     }
+    // ISM: no official calendar API. ISM releases on the first business day of the month, 10:00 ET (expected date).
+    const ismMetrics = all.filter((mt) => mt.ism);
+    if (ismMetrics.length) {
+      const [y, mo] = today.split('-').map(Number);
+      const firstBiz = (yy, mm) => { const d = new Date(Date.UTC(yy, mm - 1, 1)); if (mm === 1) d.setUTCDate(2);
+        while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+      let next = firstBiz(y, mo);
+      if (next < today) next = mo === 12 ? firstBiz(y + 1, 1) : firstBiz(y, mo + 1);
+      rel.set('ism', { name: 'ISM Report On Business®', next, daily: false, sub: 'Expected date: ISM publishes on the first business day of the month, 10:00 ET',
+        metrics: ismMetrics });
+    }
     const rows = [...rel.values()].sort((a, b) => (a.daily - b.daily) || a.next.localeCompare(b.next));
     const chip = (mt) => `<button class="ev" data-metric="${esc(mt.id)}"><span>${esc(mt.short || mt.name)}</span></button>`;
     const html = rows.map((r) => {
@@ -689,9 +700,7 @@ MUNDO.ui = (function () {
     const notes = (sec.fomc && !nextMtg ? `
         <div class="cal-row cal-note"><div class="cal-when"><b>FOMC</b><span class="cd">next date pending</span></div>
           <div class="cal-what"><div class="cal-rel">Next FOMC meeting not yet on the Fed's published calendar</div>
-          <div class="cal-sub">Official calendar: <a class="link" href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">federalreserve.gov ↗</a></div></div></div>` : '') + `
-        <div class="cal-row cal-note"><div class="cal-when"><b>ISM</b><span class="cd">not connected</span></div>
-          <div class="cal-what"><div class="cal-rel">ISM Manufacturing PMI: licensed data, schedule not connected</div></div></div>`;
+          <div class="cal-sub">Official calendar: <a class="link" href="https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm" target="_blank" rel="noopener">federalreserve.gov ↗</a></div></div></div>` : '');
     const meta = upcoming ? `<span class="cd cd-soon">${upcoming} coming up this week</span>` : 'Official dates · FRED';
     const moreBtn = extra ? `<button class="more-btn" data-more>Show ${extra} more release${extra > 1 ? 's' : ''} ▾</button>` : '';
     return `
@@ -702,7 +711,7 @@ MUNDO.ui = (function () {
         </header>
         <div class="cal-list">${html}${notes}</div>
         ${moreBtn}
-        <p class="panel-note">Release dates from the agencies' official schedules via FRED; FOMC dates from the Federal Reserve Board's calendar (US Eastern time). Chips show the indicators each release updates; click one to open it.</p>
+        <p class="panel-note">Release dates from the agencies' official schedules via FRED; FOMC dates from the Federal Reserve Board's calendar; ISM date expected from its fixed schedule (US Eastern time). Chips show the indicators each release updates; click one to open it.</p>
       </section>`;
   }
 

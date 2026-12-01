@@ -45,9 +45,9 @@ MUNDO.sections = MUNDO.sections || [];
               benchmark: 'FOMC longer-run growth projection', note: 'Annualised quarterly growth of real GDP. This is not year-over-year growth. Advance, second and third estimates are released.' }),
           // Regional Fed surveys used in place of ISM PMIs (ISM is licensed and not on FRED).
           // Diffusion indexes: % reporting increase minus % reporting decrease. 0 = no change.
-          m({ id: 'ism_mfg', name: 'ISM Manufacturing PMI', short: 'ISM Mfg', unit: 'Index', freq: 'Monthly', source: 'Institute for Supply Management (licensed)', series: null,
-              dp: 1, ref: 50, benchmark: '50 = expansion / contraction line',
-              note: 'ISM licenses its PMI data and it is not on FRED. Not connected until a licensed source is chosen. The Philly Fed and Empire State surveys are the closest free alternatives.' }),
+          m({ id: 'ism_mfg', name: 'ISM Manufacturing PMI', short: 'ISM Mfg', unit: 'Index', freq: 'Monthly', source: 'Institute for Supply Management', series: 'ISM Manufacturing PMI®',
+              ism: 'Manufacturing', dp: 1, ref: 50, benchmark: '50 = expansion / contraction line',
+              note: 'Headline value read from ISM’s own monthly press release (Report On Business®), for personal use. ISM data is licensed and not on any API. Values are as first published; ISM revises seasonal factors once a year.' }),
           m({ id: 'philly_mfg', name: 'Philly Fed Manufacturing', short: 'Philly Mfg', unit: 'Index', freq: 'Monthly', source: 'Philadelphia Fed', series: 'GACDFSA066MSFRBPHI',
               fred: { id: 'GACDFSA066MSFRBPHI', units: 'lin' }, dp: 1, ref: 0,
               benchmark: '0 = expansion / contraction line', note: 'Manufacturing Business Outlook Survey: current general activity (diffusion index, SA). Released mid-month, ahead of ISM.' }),
