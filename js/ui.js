@@ -450,23 +450,49 @@ MUNDO.ui = (function () {
       </button>`;
   }
 
-  // Header, period selector, then the five groups as tiles.
-  // Tiles show the move over the chosen period (monthly series can't show 1D/1W: they show 1M).
-  // Brazil instruments go last in each group.
-  function marketsPage(sec, period) {
-    const key = PERIODS.some((p) => p[0] === period) ? period : 'd1';
+  // "Over time" table: one row per instrument, 1D · 1W · 1M · YTD changes, shaded by size
+  const OT_COLS = [['d1', '1D'], ['w1', '1W'], ['m1', '1M'], ['ytd', 'YTD']];
+  const OT_SCALE = { '%': { d1: 2, w1: 4, m1: 8, ytd: 20 }, bp: { d1: 10, w1: 25, m1: 50, ytd: 100 } };
+  function otCell(x, unit, col) {
+    if (!isNum(x)) return `<td class="ot-c">${ND}</td>`;
+    const a = (0.12 + Math.min(1, Math.abs(x) / OT_SCALE[unit][col]) * 0.55).toFixed(2);
+    const bg = x > 0 ? `rgba(46,160,67,${a})` : x < 0 ? `rgba(218,54,51,${a})` : 'transparent';
+    return `<td class="ot-c" style="background:${bg}">${fmtChg(x, unit)}</td>`;
+  }
+  function overTime(g, rows) {
+    const body = rows.map((mt) => {
+      const name = `<td class="ot-n"><b>${esc(mt.short || mt.name)}</b><span>${esc(mt.tag || '')}</span></td>`;
+      if (mt.value == null) return `<tr class="na" data-metric="${esc(mt.id)}">${name}<td class="ot-na" colspan="${OT_COLS.length}">Not connected · licensed data</td></tr>`;
+      const p = mt.perf || {}, u = unitByKind(mt.kind);
+      return `<tr data-metric="${esc(mt.id)}">${name}${OT_COLS.map(([k]) => otCell(p[k], u, k)).join('')}</tr>`;
+    }).join('');
+    const note = rows.some((mt) => isMonthly(mt) && mt.value != null) ? '<p class="ot-note">Copper, soybeans and iron ore are monthly averages: no 1D or 1W change.</p>' : '';
+    return `<div class="ot-wrap"><table class="ot">
+      <thead><tr><th class="ot-n">Benchmark</th>${OT_COLS.map(([, l]) => `<th>${l}</th>`).join('')}</tr></thead>
+      <tbody>${body}</tbody></table></div>${note}`;
+  }
+
+  // Header, view switch (Snapshot tiles / Over time tables), period selector (tiles only),
+  // then the five groups. Brazil instruments go last in each group.
+  function marketsPage(sec, view) {
+    const key = PERIODS.some((p) => p[0] === view.period) ? view.period : 'd1';
+    const mode = view.mode === 'time' ? 'time' : 'snap';
+    const seg = (attr, cur, items) => items.map(([k, label]) => `<button class="seg-btn${k === cur ? ' on' : ''}" data-${attr}="${k}">${label}</button>`).join('');
     let html = `
       <div class="sec-head mk-top">
         <div class="sec-title"><span class="sec-num">${sec.num}</span><h1>${esc(sec.title)}</h1></div>
         <div class="mk-kicker">${esc(sec.kicker)}</div>
       </div>
-      <div class="mk-controls"><div class="seg seg-sm">${PERIODS.map(([k, label]) => `<button class="seg-btn${k === key ? ' on' : ''}" data-period="${k}">${label}</button>`).join('')}</div></div>`;
+      <div class="mk-controls">
+        <div class="seg seg-sm">${seg('mode', mode, [['snap', 'Snapshot'], ['time', 'Over time']])}</div>
+        ${mode === 'snap' ? `<div class="seg seg-sm">${seg('period', key, PERIODS)}</div>` : ''}
+      </div>`;
     html += sec.groups.map((g) => {
       const ordered = [...g.metrics.filter((mt) => mt.country !== 'Brazil'), ...g.metrics.filter((mt) => mt.country === 'Brazil')];
       return `
       <section class="mk-block" id="g-${sec.id}-${g.id}">
         <div class="mk-head"><h2><span class="mk-num">${esc(g.num)} —</span> ${esc(g.title)}</h2><span class="mk-meta">${esc(g.sub || '')}</span></div>
-        <div class="tiles">${ordered.map((mt) => tile(mt, key)).join('')}</div>
+        ${mode === 'time' ? overTime(g, ordered) : `<div class="tiles">${ordered.map((mt) => tile(mt, key)).join('')}</div>`}
       </section>`;
     }).join('');
     return html;
@@ -632,7 +658,7 @@ MUNDO.ui = (function () {
 
   /* ---------- Section page ---------- */
   function sectionPage(sec, lookup, view = {}) {
-    if (sec.layout === 'markets') return marketsPage(sec, view.period);
+    if (sec.layout === 'markets') return marketsPage(sec, view);
     let html = sectionHeader(sec);
     if (sec.status !== 'active') {
       html += `<div class="notice">Structure only. Metric definitions (source, series, frequency, benchmark) will be added when this section is built out. See README roadmap.</div>`;
