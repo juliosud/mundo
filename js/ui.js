@@ -585,45 +585,49 @@ MUNDO.ui = (function () {
     }).join('');
   }
 
-  function aiPanel(lookup) {
-    const A = window.MUNDO_ANALYSIS && window.MUNDO_ANALYSIS.us;
+  function aiPanel(sec, lookup) {
+    const A = window.MUNDO_ANALYSIS && window.MUNDO_ANALYSIS[sec.id];
     if (!A || !A.analysis) {
-      return `<section class="ai ai-empty"><div class="ai-h"><span class="ai-tag">AI ANALYSIS</span><span class="muted">Not generated yet. It appears after the next data refresh once the Claude API key is set up.</span></div></section>`;
+      return `<section class="ai ai-empty"><div class="ai-h"><span class="ai-tag">AI BRIEF</span><span class="muted">Not generated yet. It runs only when you ask for it (GitHub → Actions → Run workflow → "Run the AI analysis").</span></div></section>`;
     }
     const a = A.analysis;
-    const item = (title, body, ev, cls) => `
-      <div class="ai-item">
-        <div class="ai-it">${cls ? `<span class="dot-s ${cls}"></span>` : ''}${esc(title)}</div>
-        ${body}
-        ${ev && ev.length ? `<div class="evs">${evChips(ev, lookup)}</div>` : ''}
-      </div>`;
-    const themes = a.themes.map((t) => item(t.title,
-      `<p><b class="lbl">What</b> ${esc(t.what)}</p><p><b class="lbl">Why</b> ${esc(t.why)}</p>`, t.evidence, SIGNAL[t.signal])).join('');
-    const list = (arr) => arr.map((t) => item(t.title, `<p>${esc(t.explanation)}</p>`, t.evidence)).join('');
-    const watch = a.watch.map((w) => {
-      const mt = lookup[w.metric];
-      return `<li><button class="ev" data-metric="${esc(w.metric)}"><span>${esc(mt ? (mt.short || mt.name) : w.metric)}</span></button> ${esc(w.why)}</li>`;
+    if (!a.reading) {                                // older format: headline + summary only
+      return `<section class="ai"><div class="ai-h"><span class="ai-tag">AI BRIEF</span><span class="ai-meta">Claude · ${esc(fmtWhen(A.generatedAt))}</span></div>
+        <h2 class="ai-headline">${esc(a.headline)}</h2><p class="ai-summary">${esc(a.summary || '')}</p></section>`;
+    }
+    const chips = (ev) => (ev && ev.length ? `<div class="evs">${evChips(ev, lookup)}</div>` : '');
+    const reading = a.reading.map((x, k) => `
+      <li><span class="ai-n">${k + 1}</span><div><p class="ai-pt">${esc(x.point)}</p><p class="ai-why"><b>Why</b> ${esc(x.why)}</p>${chips(x.evidence)}</div></li>`).join('');
+    const warnings = a.warnings.map((x) => `
+      <li><p class="ai-pt"><span class="ai-warn">⚠</span> ${esc(x.title)}</p><p class="ai-why">${esc(x.detail)}</p>${chips(x.evidence)}</li>`).join('');
+    const expect = a.expectations.map((x) => `
+      <li><p class="ai-pt">${esc(x.what)}${x.when ? ` <span class="ai-when">${esc(x.when)}</span>` : ''}</p><p class="ai-why">${esc(x.detail)}</p></li>`).join('');
+    const clients = a.clients.map((x) => `<li>${esc(x)}</li>`).join('');
+    const terms = (a.terms || []).map((t) => `<li><b>${esc(t.term)}</b> ${esc(t.meaning)}</li>`).join('');
+    const R = A.research || {};
+    const sources = (R.sources || []).map((x) => {
+      let host = ''; try { host = new URL(x.url).hostname.replace(/^www./, ''); } catch { /* keep empty */ }
+      return `<li><a class="link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a> <span class="muted">${esc(host)}</span></li>`;
     }).join('');
     return `
       <section class="ai">
         <div class="ai-h">
-          <span class="ai-tag">AI ANALYSIS</span>
-          <span class="ai-phase">${esc(a.cycle.phase)} <i>${esc(a.cycle.confidence)} confidence</i></span>
-          <span class="ai-meta">Claude · ${esc(fmtWhen(A.generatedAt))}</span>
+          <span class="ai-tag">AI BRIEF</span>
+          <span class="ai-phase ai-tone-${esc(a.regime.tone)}">${esc(a.regime.label)}</span>
+          <span class="ai-meta">Claude · ${esc(fmtWhen(A.generatedAt))}${sources ? ' · with web research' : ''}</span>
         </div>
         <h2 class="ai-headline">${esc(a.headline)}</h2>
-        <p class="ai-summary">${esc(a.summary)}</p>
-        <details class="ai-more">
-          <summary>Full analysis: themes, Fed, conflicting signals, risks, Brazil</summary>
-          <div class="ai-cycle"><b class="lbl">Cycle</b> ${esc(a.cycle.explanation)}</div>
-          <div class="ai-sec"><h3>Key themes</h3><div class="ai-grid">${themes}</div></div>
-          <div class="ai-sec"><h3>Federal Reserve &amp; rates</h3>${item('Policy and market pricing', `<p>${esc(a.fed.assessment)}</p>`, a.fed.evidence)}</div>
-          ${a.tensions.length ? `<div class="ai-sec"><h3>Signals that disagree</h3><div class="ai-grid">${list(a.tensions)}</div></div>` : ''}
-          <div class="ai-sec"><h3>Risks</h3><div class="ai-grid">${list(a.risks)}</div></div>
-          <div class="ai-sec ai-br"><h3>What it means for Brazil</h3>${item('Transmission to Brazil', `<p>${esc(a.brazil.explanation)}</p>`, a.brazil.evidence)}</div>
-          <div class="ai-sec"><h3>What to watch next</h3><ul class="ai-watch">${watch}</ul></div>
-        </details>
-        <p class="ai-disclaimer">AI-generated interpretation by Claude (${esc(A.model)}) of the FRED data on this page, downloaded ${esc(fmtWhen(A.dataDownloadedAt))}. The values in the chips come straight from the data. The explanations of <i>why</i> are the model's reasoning, not facts. Check them before using with clients. Not investment advice.</p>
+        <div class="ai-cols">
+          <div class="ai-col"><h3>The reading</h3><ol class="ai-list ai-read">${reading}</ol></div>
+          <div class="ai-col"><h3>Warnings</h3><ul class="ai-list">${warnings}</ul></div>
+          <div class="ai-col"><h3>What's expected</h3><ul class="ai-list">${expect}</ul></div>
+        </div>
+        <div class="ai-clients"><h3>For your Brazilian clients</h3><ul>${clients}</ul></div>
+        ${terms || sources ? `<details class="ai-more"><summary>Terms${sources ? ' · sources' : ''}</summary>
+          ${terms ? `<div class="ai-sec"><h3>Terms</h3><ul class="ai-terms">${terms}</ul></div>` : ''}
+          ${sources ? `<div class="ai-sec"><h3>Sources from the web research</h3><ul class="ai-src">${sources}</ul></div>` : ''}
+        </details>` : ''}
+        <p class="ai-disclaimer">AI-generated by Claude (${esc(A.model)}) from the official data on this page (downloaded ${esc(fmtWhen(A.dataDownloadedAt))}) plus a web search for recent context. Numbers in the chips come straight from the data; explanations and news are the model's reading. Check before using with clients. Not investment advice.</p>
       </section>`;
   }
 
@@ -726,7 +730,7 @@ MUNDO.ui = (function () {
       html += `<div class="notice">Structure only. Metric definitions (source, series, frequency, benchmark) will be added when this section is built out. See README roadmap.</div>`;
     }
     if (sec.summary) html += kpiStrip(sec.summary, lookup);
-    if (sec.id === 'us') html += aiPanel(lookup);
+    if (sec.id === 'us' || sec.id === 'br') html += aiPanel(sec, lookup);
     if (sec.calendar) html += calendarPanel(sec, lookup);
 
     const panels = sec.groups.map((g) =>

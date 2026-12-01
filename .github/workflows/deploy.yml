@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       run_analysis:
-        description: 'Run the AI analysis (calls the Claude API, about $0.18)'
+        description: 'Run the AI analysis for US and Brazil (Claude API with web search, about $1)'
         type: boolean
         default: false
 
@@ -48,11 +48,11 @@ jobs:
           # Tesouro Nacional blocks GitHub: use the snapshot pushed by the PC refresh (data-src/tesouro.json)
           TESOURO_FROM_FILE: "1"
 
-      - name: AI analysis of the US economy (Claude)
+      - name: AI analysis of the US and Brazil economies (Claude)
         # Calls the Claude API ONLY when explicitly requested: "Run workflow" with run_analysis ticked,
         # or a commit message containing [run-analysis]. Otherwise it keeps the published analysis.
         # The API key is only passed to requested runs. Never blocks the deploy.
-        run: node scripts/analyse-us.mjs || echo "::warning title=AI analysis::script crashed (exit $?)"
+        run: node scripts/analyse.mjs us br || echo "::warning title=AI analysis::script crashed (exit $?)"
         continue-on-error: true
         env:
           RUN_AI_ANALYSIS: ${{ (github.event_name == 'workflow_dispatch' && inputs.run_analysis) || contains(github.event.head_commit.message, '[run-analysis]') }}
