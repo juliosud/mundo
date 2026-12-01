@@ -60,7 +60,7 @@ MUNDO.sections = MUNDO.sections || [];
           m({ id: 'philly_svc', name: 'Philly Fed Services', unit: 'Index', freq: 'Monthly', source: 'Philadelphia Fed', series: 'GABNDIF066MSFRBPHI',
               fred: { id: 'GABNDIF066MSFRBPHI', units: 'lin' }, dp: 1, ref: 0,
               benchmark: '0 = expansion / contraction line', note: 'Nonmanufacturing Business Outlook Survey: current general activity at respondents\' firms (diffusion index, SA).' }),
-          m({ id: 'dallas_svc', name: 'Dallas Fed Services (Texas)', unit: 'Index', freq: 'Monthly', source: 'Dallas Fed', series: 'TSSOSBACTSAMFRBDAL',
+          m({ id: 'dallas_svc', name: 'Dallas Fed Services (Texas)', short: 'Dallas Fed Svc', unit: 'Index', freq: 'Monthly', source: 'Dallas Fed', series: 'TSSOSBACTSAMFRBDAL',
               fred: { id: 'TSSOSBACTSAMFRBDAL', units: 'lin' }, dp: 1, ref: 0,
               benchmark: '0 = expansion / contraction line', note: 'Texas Service Sector Outlook Survey: current general business activity (diffusion index, SA).' }),
           m({ id: 'retail', name: 'Retail Sales', unit: '% MoM', freq: 'Monthly', source: 'Census Bureau', series: 'RSAFS',

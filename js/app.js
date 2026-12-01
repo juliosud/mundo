@@ -241,6 +241,14 @@
   el.main.addEventListener('click', (e) => {
     // Section 04 controls: region selector and performance tabs (re-render, keep scroll)
     // "Show N more indicators" under a table
+    const kmore = e.target.closest('[data-kmore]');
+    if (kmore) {
+      const th = kmore.closest('.ktheme');
+      const open = th.classList.toggle('open');
+      const n = th.querySelectorAll('.kmore-tiles .kpi').length;
+      kmore.textContent = open ? 'fewer ▴' : `+${n} more ▾`;
+      return;
+    }
     const more = e.target.closest('[data-more]');
     if (more) {
       const p = more.closest('.panel');

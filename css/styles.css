@@ -665,3 +665,13 @@ tr.more-row { display: none; }
 .ai-full > summary::after { content: " ▾"; }
 .ai-full[open] > summary::after { content: " ▴"; }
 @media (max-width: 760px) { .ai-headline { margin-top: 8px; } .ai-digest li { font-size: 13px; } }
+/* Strip themes: "+N more" opens the secondary indicators in place */
+.kmore-btn { margin-left: auto; padding: 1px 7px; border: 1px solid var(--border-2); border-radius: 999px; font: 600 10.5px var(--sans); letter-spacing: 0; text-transform: none; color: var(--blue); background: transparent; cursor: pointer; }
+.kmore-btn:hover { background: var(--row-hover); }
+.kmore-tiles { display: none; }
+.ktheme.open .kmore-tiles { display: grid; }
+.ktheme-h { scroll-margin-top: 60px; }
+.ktheme { scroll-margin-top: 60px; }
+.kthemes { align-items: flex-start; }
+.ktheme.open .kmore-tiles { background: var(--panel); }
+.kmore-tiles .kpi { outline: 1px solid var(--border); }

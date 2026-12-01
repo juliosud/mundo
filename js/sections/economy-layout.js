@@ -91,7 +91,7 @@ window.MUNDO = window.MUNDO || {};
         id: L.id, title: L.title, question: L.q,
         metrics: [...L.core.map((id) => Object.assign(byId[id], { core: true })), ...L.more.map((id) => byId[id])].filter(Boolean),
       }));
-      s.summary = layout.map((L) => ({ title: L.title, q: L.q, ids: L.core }));
+      s.summary = layout.map((L) => ({ id: L.id, title: L.title, q: L.q, ids: L.core, more: L.more }));
     } else if (THEMES[s.id]) s.summary = THEMES[s.id];
     const tone = TONE[s.id];
     if (!tone) return;

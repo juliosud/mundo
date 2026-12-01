@@ -236,14 +236,17 @@ MUNDO.ui = (function () {
           <div class="kpi-unit">${esc(mt.unit || '')}</div>
         </button>`;
   }
-  function kpiStrip(summary, lookup) {
+  function kpiStrip(summary, lookup, secId) {
     if (typeof summary[0] === 'string') return `<div class="kpis">${summary.map((id) => lookup[id] ? kpiTile(lookup[id]) : '').join('')}</div>`;
     const themes = summary.map((t, k) => {
       const mts = t.ids.map((id) => lookup[id]).filter(Boolean);
+      const more = (t.more || []).map((id) => lookup[id]).filter(Boolean);
+      const id = secId && t.id ? ` id="g-${esc(secId)}-${esc(t.id)}"` : '';
       return `
-        <div class="ktheme" style="--n:${mts.length}" data-n="${mts.length}">
-          <div class="ktheme-h"><b>${k + 1}</b>${esc(t.title)}${t.q ? `<span class="ktheme-q">${esc(t.q)}</span>` : ''}</div>
+        <div class="ktheme" style="--n:${mts.length}" data-n="${mts.length}"${id}>
+          <div class="ktheme-h"><b>${k + 1}</b>${esc(t.title)}${more.length ? `<button class="kmore-btn" data-kmore>+${more.length} more ▾</button>` : ''}${t.q ? `<span class="ktheme-q">${esc(t.q)}</span>` : ''}</div>
           <div class="ktiles">${mts.map(kpiTile).join('')}</div>
+          ${more.length ? `<div class="ktiles kmore-tiles">${more.map(kpiTile).join('')}</div>` : ''}
         </div>`;
     }).join('');
     const legend = summary.some((t) => t.ids.some((id) => lookup[id] && lookup[id].good))
@@ -737,8 +740,9 @@ MUNDO.ui = (function () {
       html += `<div class="notice">Structure only. Metric definitions (source, series, frequency, benchmark) will be added when this section is built out. See README roadmap.</div>`;
     }
     if (sec.id === 'us' || sec.id === 'br') html += aiPanel(sec, lookup);   // daily digest first, full analysis on expand
-    if (sec.summary) html += kpiStrip(sec.summary, lookup);
+    if (sec.summary) html += kpiStrip(sec.summary, lookup, sec.id);
     if (sec.calendar) html += calendarPanel(sec, lookup);
+    if (sec.parent === 'economy') return html;   // Economy pages end here: digest, indicator strip, release calendar
 
     const panels = sec.groups.map((g) =>
       g.type === 'topics' ? topicsPanel(sec, g) :
