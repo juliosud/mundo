@@ -18,7 +18,7 @@
 | **Phase 3** | Online at https://juliosud.github.io/mundo/ · installable on phone · data refresh twice a day on weekdays (GitHub Actions) | ✅ Done |
 | **Phase 4a** | **04 · Asset Performance** through a Brazilian client lens: A. Global Pulse · B. Brazil Monitor · C. Global Drivers · D. Commodities · E. Volatility & Credit · Movers · Performance. 49 of 73 instruments live (FRED + Banco Central do Brasil + Tesouro Nacional) | ✅ Done |
 | **Phase 4g** | **03 · Performance** rebuilt as a tile mosaic (finviz-style): five groups, 01 Equities · 02 Fixed Income · 03 Foreign Exchange · 04 Commodities · 05 Volatility. Tiles are shaded by the latest move (monthly series: 1M) with a 1-year line. Brazil DI rate (CDI, BCB SGS 4389) added. 15 of 20 instruments live | ✅ Done |
-| Phase 4b | Market-data provider (official API) for what is still missing: Ibovespa, MSCI World, MSCI EM, gold, MOVE. Daily (not monthly) copper, soybeans and iron ore | ⏳ Next |
+| Phase 4b | Market-data provider (official API) for what is still missing: Ibovespa, Russell 2000, MSCI World, MSCI EM (on hold), gold, MOVE. Daily (not monthly) copper, soybeans and iron ore | ⏳ Next |
 | **Phase 4c** | **01 · Economy** merges the old 01 (US) and 02 (Global) pages, with a **United States / Brazil / Europe** toggle. Brazil: BCB SGS (IBC-Br, IPCA, PNAD, Selic, fiscal) + Tesouro yields. Europe: FRED (GDP, HICP, ECB rate, Bund) + PTAX EUR/USD. Sections renumbered: 02 Capital Flows, 03 Asset Performance, 04 Sentiment, 05 Opportunities, 06 Hedge Funds | ✅ Done |
 | **Phase 4d** | **AI analysis** of the US economy (Claude): headline, cycle, themes (what + why), Fed, conflicting signals, risks, Brazil implications, what to watch. Runs **only when explicitly requested** (~$0.18 per run): GitHub → Actions → Refresh data & deploy → Run workflow → tick "Run the AI analysis", or a commit whose message contains `[run-analysis]`. Every other refresh keeps the published analysis, and the API key is not passed to it | ✅ Done |
 | **Phase 5a** | **02 · Capital Flows** (US ↔ Brazil): FDI and foreign portfolio flows into Brazil (equities, debt, funds; monthly + 12m sums), international reserves (BCB SGS); Fed custody holdings for foreign official accounts, federal debt held by foreigners, money market fund assets (FRED). Not connected yet: BCB FX flow (fluxo cambial), B3 foreign flows, TIC holdings by country, global fund flows (EPFR/IIF, paid) | ✅ Done |
@@ -156,12 +156,12 @@ Organised by region and country.
 - **Sector Flows:** the 11 GICS sectors
 - **Fixed Income Flows:** Govt · IG · HY · EM Debt · Short Duration · Long Duration
 
-### 04. PERFORMANCE ✅ live · global markets, essential indicators (15 of 20 instruments, end of day)
-- **01 Equities** (US · Brazil · Global): S&P 500 · Nasdaq 100 · Ibovespa · MSCI World · MSCI EM
+### 04. PERFORMANCE ✅ live · global markets, essential indicators (15 of 19 instruments, end of day)
+- **01 Equities** (US · Brazil): S&P 500 · Nasdaq 100 · Russell 2000 · VIX · Ibovespa
 - **02 Fixed Income** (US · Brazil): US 10Y · US 2Y · Brazil 10Y · Brazil DI Rate
 - **03 Foreign Exchange** (Global currencies · Brazil): DXY · EUR/USD · USD/JPY · USD/BRL
 - **04 Commodities** (Global benchmarks): Brent · Gold · Copper · Soybeans · Iron Ore
-- **05 Volatility** (Global risk): VIX · MOVE
+- **05 Volatility** (Global risk): MOVE
 
 ### 05. INVESTOR SENTIMENT & RISK
 - **Market Risk:** VIX · MOVE · Credit Spreads · Yield Curve · Financial Conditions · Credit Conditions · Inflation Expectations

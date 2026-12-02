@@ -47,22 +47,22 @@ MUNDO.sections = MUNDO.sections || [];
     groups: [
       /* ---------------- 01 Equities ---------------- */
       {
-        id: 'equity', num: '01', title: 'Equities', short: 'Equities', sub: 'US · Brazil · Global',
+        id: 'equity', num: '01', title: 'Equities', short: 'Equities', sub: 'US · Brazil',
         metrics: [
           i({ id: 'spx', tag: 'US', name: 'S&P 500', country: 'United States', unit: 'pts', source: 'S&P Dow Jones Indices', series: 'SP500', fred: { id: 'SP500' },
               what: '500 large US companies, weighted by market value. The global equity benchmark.', read: 'The reference for global risk appetite. On FRED it is published with a lag of a few days.',
               br: 'Global risk-on tends to bring foreign money into Brazilian assets. Risk-off tends to pull it out.' }),
           i({ id: 'ndx', tag: 'US', name: 'Nasdaq 100', country: 'United States', unit: 'pts', source: 'Nasdaq', series: 'NASDAQ100', fred: { id: 'NASDAQ100' },
               what: 'The 100 largest non-financial Nasdaq companies. Heavy in technology.', read: 'Growth and tech barometer. Very sensitive to US real yields.' }),
+          i({ id: 'rut', tag: 'US', name: 'Russell 2000', country: 'United States', unit: 'pts', source: 'FTSE Russell',
+              what: '2,000 small US companies.', read: 'Domestic and credit-sensitive: small caps lead in early recoveries and suffer most when rates rise.',
+              br: 'FTSE Russell data is licensed and no longer on FRED. It needs a market-data provider.' }),
+          i({ id: 'vix', tag: 'US', name: 'VIX', unit: 'index', country: 'United States', source: 'Cboe', series: 'VIXCLS', fred: { id: 'VIXCLS' },
+              what: 'Expected S&P 500 volatility over the next 30 days, from options prices.', read: 'Below ~15 = calm, above ~25 = stress, above ~35 = panic. Usually moves opposite to stocks.',
+              br: 'VIX spikes usually mean foreign outflows from EM, a weaker real and wider Brazilian spreads.' }),
           i({ id: 'ibov', tag: 'BR', name: 'Ibovespa', country: 'Brazil', unit: 'pts', source: 'B3',
               what: 'Main Brazilian equity index.', read: 'Heavy in commodities (Vale, Petrobras) and banks. Sensitive to the Selic rate, USD/BRL and foreign flows.',
               br: 'Not on any free official API (B3 data is licensed). It needs a market-data provider.' }),
-          i({ id: 'msciw', tag: 'GLOBAL', name: 'MSCI World', country: 'Global', unit: 'pts', source: 'MSCI',
-              what: 'Large and mid-cap stocks across 23 developed markets (about 70% US).', read: 'The benchmark for global developed-market equities.',
-              br: 'MSCI index data is licensed and not on any free official API. It needs a market-data provider.' }),
-          i({ id: 'mscie', tag: 'EM', name: 'MSCI Emerging Markets', short: 'MSCI EM', country: 'Global', unit: 'pts', source: 'MSCI',
-              what: 'Large and mid-cap stocks across 24 emerging markets. Brazil is about 4–5% of the index.', read: 'The benchmark most EM funds are measured against. China, Taiwan and India dominate it.',
-              br: 'Flows into EM funds reach Brazil through this index. Licensed data: it needs a market-data provider.' }),
         ],
       },
 
@@ -130,9 +130,6 @@ MUNDO.sections = MUNDO.sections || [];
       {
         id: 'risk', num: '05', title: 'Volatility', short: 'Volatility', sub: 'Global risk',
         metrics: [
-          i({ id: 'vix', tag: 'US EQUITY', name: 'VIX', unit: 'index', source: 'Cboe', series: 'VIXCLS', fred: { id: 'VIXCLS' },
-              what: 'Expected S&P 500 volatility over the next 30 days, from options prices.', read: 'Below ~15 = calm, above ~25 = stress, above ~35 = panic.',
-              br: 'VIX spikes usually mean foreign outflows from EM, a weaker real and wider Brazilian spreads.' }),
           i({ id: 'move', tag: 'US RATES', name: 'MOVE', unit: 'index', source: 'ICE BofA',
               what: 'Expected volatility of US Treasury yields, from options.', read: 'The "VIX of bonds". High readings mean rate uncertainty.',
               br: 'ICE licenses the MOVE index; it is not on any free official API. It needs a market-data provider.' }),
