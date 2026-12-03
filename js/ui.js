@@ -194,9 +194,7 @@ MUNDO.ui = (function () {
     };
   }
 
-  const statusBadge = (s) => s === 'active'
-    ? '<span class="badge badge-blue">ACTIVE</span>'
-    : '<span class="badge">PLANNED</span>';
+  const statusBadge = (s) => (s === 'active' ? '' : '<span class="badge">Planned</span>');
 
   const noData = '<span class="tag-nd">NO DATA</span>';
 
@@ -228,10 +226,9 @@ MUNDO.ui = (function () {
   function kpiTile(mt) {
       return `
         <button class="kpi" data-metric="${esc(mt.id)}">
-          <div class="kpi-label">${esc(mt.short || mt.name)}</div>
+          <div class="kpi-top"><span class="kpi-label">${esc(mt.short || mt.name)}</span><span class="kpi-unit">${esc(mt.unit || '')}</span></div>
           <div class="kpi-value${mt.display ? ' kpi-range' : ''}">${val(mt)}</div>
-          <div class="kpi-foot"><span>${change(mt)}</span><span class="muted">${txt(mt.period)}</span></div>
-          <div class="kpi-unit">${esc(mt.unit || '')}</div>
+          <div class="kpi-foot"><span>${change(mt)}</span><span class="muted">${txt(mt.period && String(mt.period).replace(/^([A-Z][a-z]{2} \d{1,2}), \d{4}$/, '$1'))}</span></div>
         </button>`;
   }
   function kpiStrip(summary, lookup, secId) {
@@ -242,13 +239,13 @@ MUNDO.ui = (function () {
       const id = secId && t.id ? ` id="g-${esc(secId)}-${esc(t.id)}"` : '';
       return `
         <div class="ktheme" style="--n:${mts.length}" data-n="${mts.length}"${id}>
-          <div class="ktheme-h"><b>${k + 1}</b>${esc(t.title)}${more.length ? `<button class="kmore-btn" data-kmore>+${more.length} more ▾</button>` : ''}${t.q ? `<span class="ktheme-q">${esc(t.q)}</span>` : ''}</div>
+          <div class="ktheme-h"><b>${String(k + 1).padStart(2, '0')}</b>${esc(t.title)}${more.length ? `<button class="kmore-btn" data-kmore>+${more.length} more ▾</button>` : ''}${t.q ? `<span class="ktheme-q">${esc(t.q)}</span>` : ''}</div>
           <div class="ktiles">${mts.map(kpiTile).join('')}</div>
           ${more.length ? `<div class="ktiles kmore-tiles">${more.map(kpiTile).join('')}</div>` : ''}
         </div>`;
     }).join('');
     const legend = summary.some((t) => t.ids.some((id) => lookup[id] && lookup[id].good))
-      ? `<div class="tone-legend"><span><i class="good">●</i> good</span><span><i class="bad">●</i> bad</span><span><i class="neu">●</i> neutral (rates, yields, FX, holdings)</span><span class="muted">vs. previous reading</span></div>` : '';
+      ? `<div class="tone-legend"><span><i class="good">●</i>Good</span><span><i class="bad">●</i>Bad</span><span><i class="neu">●</i>Neutral (rates, yields, FX, holdings)</span><span>Change vs. previous reading</span></div>` : '';
     return `<div class="kthemes">${themes}</div>${legend}`;
   }
 
@@ -491,7 +488,7 @@ MUNDO.ui = (function () {
       const ordered = [...g.metrics.filter((mt) => mt.country !== 'Brazil'), ...g.metrics.filter((mt) => mt.country === 'Brazil')];
       return `
       <section class="mk-block" id="g-${sec.id}-${g.id}">
-        <div class="mk-head"><h2><span class="mk-num">${esc(g.num)} —</span> ${esc(g.title)}</h2><span class="mk-meta">${esc(g.sub || '')}</span></div>
+        <div class="mk-head"><h2><span class="mk-num">${esc(g.num)}</span> ${esc(g.title)}</h2><span class="mk-meta">${esc(g.sub || '')}</span></div>
         ${mode === 'time' ? overTime(g, ordered) : `<div class="tiles">${ordered.map((mt) => tile(mt, key)).join('')}</div>`}
       </section>`;
     }).join('');

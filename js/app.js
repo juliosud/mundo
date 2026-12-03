@@ -40,7 +40,7 @@
   if (DATA) {
     const t = new Date(DATA.generatedAt);
     pill.className = 'pill pill-green';
-    pill.textContent = `● DATA · ${t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
+    pill.innerHTML = `<i class="live"></i>Data ${t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${t.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })}`;
     pill.title = `Data downloaded from ${DATA.source} at ${t.toLocaleString()}. Run "npm run fetch" to refresh.`
       + (DATA.errors && DATA.errors.length ? `\nFailed: ${DATA.errors.join('; ')}` : '');
   }
@@ -102,7 +102,7 @@
     let total = 0, live = 0;
     sections.forEach((s) => s.groups.forEach((g) => g.metrics.forEach((mt) => { total++; if (mt.value != null) live++; })));
     el.status.innerHTML = `
-      <span>MUNDO v0.1</span>
+      <span>MUNDO</span>
       <span>${navSections.length} sections · ${total} metrics tracked</span>
       <span class="${live ? '' : 'amber'}">${live} / ${total} connected</span>
       <span class="sb-right muted">${DATA ? `Source: ${ui.esc(DATA.source)} · end-of-day · — = not connected yet` : 'No data loaded'}</span>`;
