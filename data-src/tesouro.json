@@ -1,4 +1,4 @@
-{"generatedAt":"2026-12-11T04:58:07.166Z","source":"Tesouro Nacional open data (Tesouro Direto rates)","series":{"pre1y":{"value":13.7,"previous":13.84,"date":"2026-12-09","prevDate":"2026-12-08","period":"Dec 9, 2026","history":[["2016-12-12",11.78],
+{"generatedAt":"2026-12-11T19:00:48.494Z","source":"Tesouro Nacional open data (Tesouro Direto rates)","series":{"pre1y":{"value":13.63,"previous":13.7,"date":"2026-12-10","prevDate":"2026-12-09","period":"Dec 10, 2026","history":[["2016-12-12",11.78],
 ["2016-12-13",11.76],
 ["2016-12-14",11.77],
 ["2016-12-15",11.75],
@@ -2484,7 +2484,8 @@
 ["2026-12-04",13.77],
 ["2026-12-07",13.73],
 ["2026-12-08",13.84],
-["2026-12-09",13.7]],"bond":"Tesouro Prefixado, maturity 01/01/2028 (1.1y)","origin":"Tesouro Nacional (Tesouro Direto)"},"br10real":{"value":7.31,"previous":7.42,"date":"2026-12-09","prevDate":"2026-12-08","period":"Dec 9, 2026","history":[["2016-12-12",6.15],
+["2026-12-09",13.7],
+["2026-12-10",13.63]],"bond":"Tesouro Prefixado, maturity 01/01/2028 (1.1y)","origin":"Tesouro Nacional (Tesouro Direto)"},"br10real":{"value":7.35,"previous":7.31,"date":"2026-12-10","prevDate":"2026-12-09","period":"Dec 10, 2026","history":[["2016-12-12",6.15],
 ["2016-12-13",6.12],
 ["2016-12-14",6.12],
 ["2016-12-15",6.18],
@@ -4970,7 +4971,8 @@
 ["2026-12-04",7.37],
 ["2026-12-07",7.36],
 ["2026-12-08",7.42],
-["2026-12-09",7.31]],"bond":"Tesouro IPCA+ com Juros Semestrais, maturity 15/05/2037 (10.4y)","origin":"Tesouro Nacional (Tesouro Direto)"},"br10":{"value":14.5,"previous":14.68,"date":"2026-12-09","prevDate":"2026-12-08","period":"Dec 9, 2026","history":[["2016-12-12",11.9],
+["2026-12-09",7.31],
+["2026-12-10",7.35]],"bond":"Tesouro IPCA+ com Juros Semestrais, maturity 15/05/2037 (10.4y)","origin":"Tesouro Nacional (Tesouro Direto)"},"br10":{"value":14.53,"previous":14.5,"date":"2026-12-10","prevDate":"2026-12-09","period":"Dec 10, 2026","history":[["2016-12-12",11.9],
 ["2016-12-13",11.89],
 ["2016-12-14",11.95],
 ["2016-12-15",12.06],
@@ -7456,4 +7458,5 @@
 ["2026-12-04",14.61],
 ["2026-12-07",14.57],
 ["2026-12-08",14.68],
-["2026-12-09",14.5]],"bond":"Tesouro Prefixado com Juros Semestrais, maturity 01/01/2037 (10.1y)","origin":"Tesouro Nacional (Tesouro Direto)"}}}
+["2026-12-09",14.5],
+["2026-12-10",14.53]],"bond":"Tesouro Prefixado com Juros Semestrais, maturity 01/01/2037 (10.1y)","origin":"Tesouro Nacional (Tesouro Direto)"}}}
